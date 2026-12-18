@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#090a0d" />
+  <title>RYAN MADE THE BEAT — Independent Productions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="wordmark" href="#top" aria-label="Ryan Made The Beat startsida">RYAN MADE THE BEAT<span>.</span></a>
+    <nav aria-label="Huvudmeny"><a class="active" href="#beats">BEATS</a><a href="#harmony">CHORD FINDER</a><a href="#about">ABOUT</a><a href="#licensing">LICENSING</a></nav>
+    <div class="header-actions"><a href="#beats" aria-label="Sök">⌕</a><a href="#account" aria-label="Konto">○</a><a href="#cart" aria-label="Varukorg">BAG <b>0</b></a></div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> INDEPENDENT PRODUCTIONS · SWEDEN</p>
+        <h1>MADE FOR<br><em>YOUR</em> SOUND.</h1>
+        <p class="hero-sub">Beats with character. Built for artists with something to say.</p>
+        <div class="hero-actions"><a class="button" href="#beats">EXPLORE BEATS <span>↗</span></a><a class="text-link" href="#beats"><i>▶</i> LISTEN TO THE SOUND</a></div>
+      </div>
+      <div class="hero-visual" role="img" aria-label="Plats för Ryans valda hero-fotografi med moln i bakgrunden">
+        <div class="hero-placeholder"><span>HERO PHOTOGRAPH</span><small>RYAN · ORIGINAL IMAGE TO BE ADDED</small></div>
+        <div class="hero-caption"><span>01 — PRODUCER / BEATMAKER</span><b>RYAN<br>MADE THE BEAT</b></div>
+      </div>
+      <div class="hero-index">01 <span>/</span> 04</div>
+    </section>
+
+    <section class="beats section-wrap" id="beats">
+      <div class="section-heading"><div><p class="eyebrow">THE SOUND SELECTION</p><h2>SELECTED <span>BEATS</span></h2></div><a class="text-link" href="#catalog">VIEW ALL BEATS ↗</a></div>
+      <div class="beat-list">
+        <article class="beat-row" data-title="NO SLEEP"><div class="cover cover-one"><span>RMTB / 001</span><b>NO<br>SLEEP</b></div><div class="track-info"><h3>NO SLEEP</h3><p>TRAP · HIP-HOP <span>92 BPM / C♯ MINOR</span></p></div><button class="play" aria-label="Spela No Sleep">▶</button><div class="track-price">299 kr</div><button class="add" aria-label="Lägg No Sleep i varukorgen">＋</button></article>
+        <article class="beat-row" data-title="MONEY MOVES"><div class="cover cover-two"><span>RMTB / 002</span><b>MONEY<br>MOVES</b></div><div class="track-info"><h3>MONEY MOVES</h3><p>DRILL · TRAP <span>88 BPM / D MINOR</span></p></div><button class="play" aria-label="Spela Money Moves">▶</button><div class="track-price">299 kr</div><button class="add" aria-label="Lägg Money Moves i varukorgen">＋</button></article>
+        <article class="beat-row" data-title="LATE NIGHT"><div class="cover cover-three"><span>RMTB / 003</span><b>LATE<br>NIGHT</b></div><div class="track-info"><h3>LATE NIGHT</h3><p>MELODIC · HIP-HOP <span>95 BPM / F MINOR</span></p></div><button class="play" aria-label="Spela Late Night">▶</button><div class="track-price">299 kr</div><button class="add" aria-label="Lägg Late Night i varukorgen">＋</button></article>
+      </div>
+    </section>
+
+
+    <section class="harmony-section" id="harmony">
+      <div class="harmony-intro">
+        <p class="eyebrow"><span></span> FIND YOUR SOUND</p>
+        <h2>START WITH A<br><em>FEELING.</em></h2>
+        <p class="harmony-lede">Not sure which chords fit your idea? Explore the Circle of Fifths, choose a key and get a few musical starting points. No theory knowledge needed.</p>
+        <div class="harmony-note"><span class="note-mark">♪</span><p><b>A QUICK GUIDE</b><br>Keys next to each other tend to feel naturally connected. Start with one you like, then try a progression.</p></div>
+      </div>
+      <div class="circle-tool">
+        <div class="circle-topline"><div><p class="eyebrow">INTERACTIVE TOOL</p><h3>CIRCLE OF FIFTHS</h3></div><span class="tool-index">TOOL / 01</span></div>
+        <div class="circle-layout">
+          <div class="circle-wrap"><svg id="fifths-wheel" viewBox="0 0 420 420" role="group" aria-label="Interaktiv cirkel med durtonarter och deras relativa molltonarter"></svg><div class="circle-center"><span>YOUR KEY</span><b id="selected-key">C</b><small id="selected-mode">C MAJOR</small></div></div>
+          <div class="harmony-results">
+            <div class="selected-keyline"><span>SELECTED KEY</span><b id="key-label">C MAJOR</b></div>
+            <p class="helper-copy">Choose a segment in the circle. Outer ring = major. Inner ring = relative minor.</p>
+            <div class="chord-heading"><span>CHORDS IN THIS KEY</span><small>DIATONIC TRIADS</small></div>
+            <div class="note-mode" role="group" aria-label="Choose what to audition"><button class="note-mode-button active" data-play-mode="chord" aria-pressed="true">PLAY CHORD</button><button class="note-mode-button" data-play-mode="single" aria-pressed="false">SINGLE NOTE</button></div>
+            <div class="chord-grid" id="chord-grid" aria-label="Click a chord to hear it"></div>
+            <div class="vibe-heading"><span>CHOOSE A DIRECTION</span><small>STARTING POINTS, NOT RULES</small></div>
+            <div class="vibe-tabs" role="group" aria-label="Välj känsla"><button class="vibe-tab active" data-vibe="emotional">EMOTIONAL</button><button class="vibe-tab" data-vibe="uplifting">UPLIFTING</button><button class="vibe-tab" data-vibe="dark">DARK</button></div>
+            <div class="sound-lab">
+              <div class="sound-lab-heading"><span>CHOOSE YOUR SOUND</span><small>INSTRUMENT PRESETS</small></div>
+              <div class="instrument-grid" role="group" aria-label="Choose an instrument sound">
+                <button class="instrument-button active" data-instrument="bells" aria-pressed="true"><b>✧</b><span>BELL PLUCK</span><small>Bright · Bouncy</small></button>
+                <button class="instrument-button" data-instrument="lead" aria-pressed="false"><b>⌁</b><span>FESTIVAL LEAD</span><small>Wide · Euphoric</small></button>
+                <button class="instrument-button" data-instrument="bass" aria-pressed="false"><b>▰</b><span>DEEP BASS</span><small>Warm · Punchy</small></button>
+                <button class="instrument-button" data-instrument="piano" aria-pressed="false"><b>▥</b><span>PIANO</span><small>Soft · Expressive</small></button>
+                <button class="instrument-button" data-instrument="guitar" aria-pressed="false"><b>♬</b><span>GUITAR</span><small>Plucked · Organic</small></button>
+              </div>
+            </div>
+            <div class="progression-card"><div><span class="progression-label">TRY THIS PROGRESSION</span><b id="progression-name">THE CLASSIC</b></div><div class="progression-chords" id="progression-chords"></div><p id="progression-description">A familiar, balanced progression with room for a strong melody.</p><div class="progression-actions"><button class="play-progression" id="play-progression">Ⅱ STOP</button><button class="copy-progression" id="copy-progression">COPY CHORDS ↗</button></div></div>
+          </div>
+        </div>
+        <p class="circle-footnote">A creative guide for artists and producers. Trust your ear — there are no wrong choices.</p>
+      </div>
+    </section>
+
+    <section class="manifesto" id="about"><div class="manifesto-mark">R.</div><div><p class="eyebrow">A PRODUCER'S POINT OF VIEW</p><h2>NOT JUST A BEAT.<br><span>A STARTING POINT.</span></h2></div><p class="manifesto-copy">Independent sound, made with intention. Find the production that gives your next record its identity.</p></section>
+
+    <section class="bottom-grid" id="licensing"><div class="material-panel"><p class="eyebrow">THE DETAILS MATTER</p><h2>BUILT ON<br>FEELING.</h2><p>Subtle grain. Tactile surfaces. No unnecessary noise.</p></div><div class="license-panel"><p class="eyebrow">LICENSING</p><h2>YOUR TRACK.<br>YOUR TERMS.</h2><p>Choose the right license for your release, from a basic lease to exclusive rights.</p><a class="text-link" href="#licenses">EXPLORE LICENSES ↗</a></div></section>
+  </main>
+
+  <footer><a class="wordmark" href="#top">RYAN MADE THE BEAT<span>.</span></a><p>YOUR SOUND. YOUR IDENTITY.</p><div><a href="#terms">TERMS</a><a href="#privacy">PRIVACY</a><a href="mailto:hello@ryanmadethebeat.com">CONTACT</a></div></footer>
+  <aside class="player" aria-label="Ljudspelare"><button class="player-play" aria-label="Spela eller pausa">▶</button><div class="player-track"><b id="now-playing">SELECT A BEAT</b><span>RYAN MADE THE BEAT</span></div><div class="waveform" aria-hidden="true"></div><span class="player-time">PREVIEW</span><button class="player-more" aria-label="Mer">···</button></aside>
+  <script src="script.js"></script>
+</body>
+</html>
