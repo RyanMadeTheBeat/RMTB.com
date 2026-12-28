@@ -17,7 +17,7 @@ const SV={
  'Main navigation':'Huvudmeny','Language':'Språk','Search beats':'Sök beats','View cart':'Visa varukorgen','Open menu':'Öppna menyn','Close menu':'Stäng menyn','Close':'Stäng','Ryan Made The Beat home':'Ryan Made The Beat, startsida',
  'About Ryan':'Om Ryan','Book a session':'Boka studiotid','Contact':'Kontakt','TERMS OF PURCHASE':'KÖPVILLKOR','PRIVACY':'INTEGRITET','© 2026 RYAN MADE THE BEAT · DEMO STORE':'© 2026 RYAN MADE THE BEAT · DEMOBUTIK','BUILT FOR YOUR NEXT SONG':'BYGGT FÖR DIN NÄSTA LÅT',
  'Find the feeling.':'Hitta känslan.','Make it yours.':'Gör den till din.',
- 'Play':'Spela','Choose a beat to start listening':'Välj ett beat att lyssna på','Playback position':'Position i låten','+ Add to cart':'+ Lägg i varukorgen','Close player':'Stäng spelaren',
+ 'Play':'Spela','Pause':'Pausa','Next beat':'Nästa beat','Previous beat':'Föregående beat','Player':'Spelare','Choose a beat to start listening':'Välj ett beat att lyssna på','Playback position':'Position i låten','+ Add to cart':'+ Lägg i varukorgen','Close player':'Stäng spelaren',
  'Could not load this preview.':'Det gick inte att ladda låten.','Press play to start the preview.':'Tryck på play för att lyssna.','Could not play this preview.':'Det gick inte att spela låten.',
  // Home
  'Music producer':'Producent','Guitarist':'Gitarrist','Songwriter':'Låtskrivare',
@@ -51,7 +51,7 @@ const SV={
  'How to Find the Right Beat':'Så hittar du rätt beat','Start with the feeling, not the numbers. Three things to listen for before choosing.':'Börja med känslan, inte siffrorna. Tre saker att lyssna efter innan du väljer.',
  // About
  'PRODUCER · SONGWRITER · SOUND DESIGNER':'PRODUCENT · LÅTSKRIVARE · LJUDDESIGNER','Hi, I’m':'Hej, jag heter','I make beats that leave room for the artist’s voice. Listen first, choose a license and find the right foundation for your next release.':'Jag gör beats som lämnar plats åt artistens röst. Lyssna först, välj licens och hitta rätt grund till din nästa release.',
- 'LISTEN TO PREVIEWS':'PROVLYSSNA','CHOOSE A LICENSE':'VÄLJ LICENS','CHECK OUT':'BETALA','DOWNLOAD FILES':'LADDA NER FILERNA','Abstract artwork inspired by sound and space':'Abstrakt bild inspirerad av ljud och rymd','HOW THE BEAT STORE WORKS':'SÅ FUNKAR BEATBUTIKEN',
+ 'LISTEN TO PREVIEWS':'PROVLYSSNA','CHOOSE A LICENSE':'VÄLJ LICENS','CHECK OUT':'BETALA','DOWNLOAD FILES':'LADDA NER FILERNA','HOW THE BEAT STORE WORKS':'SÅ FUNKAR BEATBUTIKEN',
  'Browse beats and play previews in the player. When one feels right, choose the license that fits your release.':'Kolla in beats och provlyssna i spelaren. När ett känns rätt väljer du licensen som passar din release.','The beat library and editing tools are prototypes. Payment processing, license agreements and secure downloads must be connected before launch.':'Beatbiblioteket och redigeringsverktygen är prototyper. Betalning, licensavtal och säkra nedladdningar måste kopplas in före lansering.','Browse the beats':'Kolla in alla beats',
  // Booking
  'Let’s':'Nu kör','work.':'vi.','Tell me about your project and pick a time that suits you. I confirm every booking by email.':'Berätta om ditt projekt och välj en tid som passar dig. Jag bekräftar alla bokningar via mejl.',
