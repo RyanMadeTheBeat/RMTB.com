@@ -73,10 +73,21 @@ let LANG=(()=>{
  return (navigator.languages||[navigator.language||'']).some(l=>/^sv\b/i.test(l))||Intl.DateTimeFormat().resolvedOptions().timeZone==='Europe/Stockholm'?'sv':'en'
 })();
 const dateLocale=()=>LANG==='sv'?'sv-SE':'en-GB';
-function tr(text,vars){let s=LANG==='sv'&&Object.hasOwn(SV,text)?SV[text]:text;if(vars)s=s.replace(/\{(\w+)\}/g,(m,k)=>k in vars?vars[k]:m);return s}
+/* Words the owner has changed in Studio or on the page come first. The last known ones are used until the server answers. */
+const SAME=['Beats','beats','BEATS','Hip-hop','HIP-HOP','POP','TRAP','INSTAGRAM'];
+let WORDS=(()=>{try{return JSON.parse(localStorage.getItem('ryanbeats-site'))?.words||{}}catch{return {}}})();
+const cleanWord=t=>String(t).replace(/\s+/g,' ').trim().replace(/</g,'‹').replace(/>/g,'›').replace(/"/g,'”').slice(0,600);
+function said(text,lang){const own=document.body?.dataset.page!=='studio'&&Object.hasOwn(WORDS,text)&&WORDS[text][lang];return own||(lang==='sv'&&Object.hasOwn(SV,text)?SV[text]:text)}
+function mergeWords(old,changes){
+ const out={...old};
+ for(const [key,c] of Object.entries(changes)){const row={...out[key]};for(const l of ['sv','en'])if(c[l]!=null){const v=cleanWord(c[l]);if(v&&v!==(l==='sv'&&Object.hasOwn(SV,key)?SV[key]:key))row[l]=v;else delete row[l]}if(Object.keys(row).length)out[key]=row;else delete out[key]}
+ return out
+}
+function setWords(words={}){if(JSON.stringify(words)===JSON.stringify(WORDS))return;WORDS=words;applyLang();if(document.body.dataset.page==='book')document.dispatchEvent(new Event('langchange'))}
+function tr(text,vars){let s=said(text,LANG);if(vars)s=s.replace(/\{(\w+)\}/g,(m,k)=>k in vars?vars[k]:m);return s}
 const langSource=new WeakMap();
 function trNode(node){
- if(!langSource.has(node)){const key=node.nodeValue.trim();if(!Object.hasOwn(SV,key))return;langSource.set(node,node.nodeValue)}
+ if(!langSource.has(node)){const key=node.nodeValue.trim();if(!Object.hasOwn(SV,key)&&!SAME.includes(key))return;langSource.set(node,node.nodeValue)}
  const source=langSource.get(node),key=source.trim();node.nodeValue=source.replace(key,()=>tr(key))
 }
 /* Translates everything written in the HTML. Script-made content uses tr() and redraws on "langchange". */

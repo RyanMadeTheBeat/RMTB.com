@@ -40,7 +40,16 @@ function startEditing(d,fromLocal){
  /* The buy block looks the same on every beat, so one change shows on all of them. */
  let licDirty=false;window.licenseDraft=structuredClone(siteData.licenses||{});
  document.addEventListener('input',e=>{const el=e.target.closest?.('[data-lic]');if(!el)return;const k=el.dataset.lic,v=el.textContent.replace(/\s+/g,' ').trim().slice(0,80);licenseDraft[k]={...licenseDraft[k],[LANG]:v};document.querySelectorAll(`[data-lic="${k}"]`).forEach(x=>{if(x!==el)x.textContent=v});licDirty=true;touch()});
- document.addEventListener('focusin',e=>{if(e.target.closest?.('[data-lic]')){select(null);state.textContent='Changes on every beat'}});
+ /* Menu, top line, ticker, forms and footer: the same words everywhere, so they are saved for the whole site. */
+ let wordChanges={};const LOCKED='script,style,svg,option,button,.edit-bar,.lang-switch,.track-card,.journal-card,.calendar,.both,.modal-overlay,.drawer-overlay,.player-bar,.toast,[data-key],[contenteditable],.admin-trigger';
+ const openWords=()=>{
+  document.querySelectorAll('[data-word]').forEach(el=>{el.textContent=tr(el.dataset.word)});
+  const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),found=[];while(walk.nextNode()){const n=walk.currentNode;if(n.data.trim()&&langSource.has(n)&&!n.parentElement.closest(LOCKED))found.push(n)}
+  for(const n of found){const key=langSource.get(n).trim(),[,a,,z]=n.data.match(/^(\s*)([\s\S]*?)(\s*)$/),el=document.createElement('span');el.dataset.word=key;el.contentEditable='true';el.spellcheck=false;el.textContent=tr(key);n.replaceWith(a,el,z)}
+ };
+ document.addEventListener('input',e=>{const el=e.target.closest?.('[data-word]');if(!el)return;const key=el.dataset.word,v=el.textContent;wordChanges[key]={...wordChanges[key],[LANG]:v};WORDS=mergeWords(siteData.words,wordChanges);document.querySelectorAll('[data-word]').forEach(x=>{if(x!==el&&x.dataset.word===key)x.textContent=v});touch()});
+ document.addEventListener('focusin',e=>{const own=e.target.closest?.('[data-lic],[data-word]');if(own){select(null);state.textContent=own.dataset.lic?'Changes on every beat':'Changes on every page'}});
+ document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('.edit-bar,.lang-switch,.cover')&&b.textContent.trim())state.textContent='Button words: Studio, Website, All words'});
  document.addEventListener('click',e=>{if(e.target.closest?.('.buy-price'))showToast('Prices are set in Studio, Beat library.')});
  const text=el=>{el.contentEditable='true';el.spellcheck=false};
  /* You edit a copy. The page's own text waits untouched, so each language can be put back when you switch. */
@@ -57,7 +66,7 @@ function startEditing(d,fromLocal){
    const html={...old.get(id)?.html};if(!Object.keys(html).length||el.innerHTML!==blockStart.get(id)){html[LANG]=clean(el.innerHTML);blockStart.set(id,el.innerHTML)}return {id,after,type:'text',html}})
  };
  window.beforeLang=()=>{collect();draft={items,blocks};document.activeElement?.blur();select(null);nodes.forEach(el=>{if(el.tagName!=='IMG')swapText(el,null,false,true)})};
- afterApply=()=>{begin();state.textContent=dirty?'Not saved':'Click a text or image'};
+ afterApply=()=>{begin();openWords();state.textContent=dirty?'Not saved':'Click a text or image'};
 
  const select=el=>{current?.classList.remove('edit-current');current=el;el?.classList.add('edit-current')};
  const target=t=>t.closest?.('.added-block')||t.closest?.('[data-key]');
@@ -65,23 +74,23 @@ function startEditing(d,fromLocal){
  const choose=fn=>{pick=fn;file.value='';file.click()};
  const store=async f=>{if(f.size>25*1024*1024){showToast('Images must be 25 MB or smaller.');return null}try{return await storePostMedia(f)}catch{showToast('Could not upload the image. Try again.');return null}};
  file.onchange=()=>{if(file.files[0])pick?.(file.files[0])};
- document.addEventListener('click',e=>{if(e.target.closest('.edit-bar'))return;const a=e.target.closest('main a,.site-footer a,main button');if(a)e.preventDefault();
+ document.addEventListener('click',e=>{if(e.target.closest('.edit-bar'))return;const a=e.target.closest('main a,.site-footer a,main button,.announcement a,.main-nav a,[data-word]');if(a)e.preventDefault();
   const el=target(e.target),img=(!el||el.tagName==='IMG'||el.dataset.type==='image')?imageAt(e):null;if(!el&&!img)return;e.stopPropagation();const sel=img?img.closest('.added-block')||img:el,again=current===sel;select(sel);
   if(img&&again)choose(async f=>{const key=await store(f);if(!key)return;img.src=await getPostMediaUrl(key);if(img.dataset.key)items[img.dataset.key]={...items[img.dataset.key],media:key};else img.dataset.media=key;touch()});
   else if(img)state.textContent='Click the image again to replace it'},true);
  document.addEventListener('focusin',e=>{const el=target(e.target);if(el&&!e.target.closest('.edit-bar'))select(el)});
  document.addEventListener('input',e=>{if(target(e.target))touch()});
- document.addEventListener('paste',e=>{if(!target(e.target)&&!e.target.closest?.('[data-lic]'))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
- document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest?.('[data-lic]')){e.preventDefault();e.target.blur()}else if(e.key==='Enter'&&target(e.target)){e.preventDefault();document.execCommand('insertLineBreak')}if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();saveAll()}});
+ document.addEventListener('paste',e=>{if(!target(e.target)&&!e.target.closest?.('[data-lic],[data-word]'))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
+ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest?.('[data-lic],[data-word]')){e.preventDefault();e.target.blur()}else if(e.key==='Enter'&&target(e.target)){e.preventDefault();document.execCommand('insertLineBreak')}if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();saveAll()}});
  addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
  const needs=()=>{if(current)return true;showToast('Click a text or image on the page first.');return false};
  const insert=b=>{const el=place({...b,id:'b'+Date.now().toString(36)},current);if(b.type==='text'){text(el);el.focus()}select(el);el.scrollIntoView({block:'center',behavior:'smooth'});touch()};
  async function saveAll(){
   const button=bar.querySelector('[data-e=save]');button.disabled=true;state.textContent='Saving…';
   collect();
-  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);if(licDirty){await saveSite('licenses',{...siteData.licenses,...licenseDraft});licDirty=false}draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast('Saved. Visitors see it now.')}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
+  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);if(licDirty){await saveSite('licenses',{...siteData.licenses,...licenseDraft});licDirty=false}if(Object.keys(wordChanges).length){await saveSite('words',mergeWords(siteData.words,wordChanges));wordChanges={}}draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast('Saved. Visitors see it now.')}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
- begin();
+ begin();openWords();
  bar.onclick=async e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){setLang(l);return}const c=e.target.closest('[data-e]')?.dataset.e;if(!c)return;
   if(c==='save')saveAll();
   else if(c==='reset'){if(!confirm('Remove all your changes on this page?'))return;try{await saveSite(page,{items:{},blocks:[]});const all=load('edits',{});delete all[page];save('edits',all);dirty=false;location.reload()}catch{showToast('Could not reset the page. Try again.')}}
