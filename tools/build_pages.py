@@ -32,7 +32,7 @@ for key, (out, active, title, desc) in PAGES.items():
     if active:
         t = t.replace(f'class="nav-link" href="{out}"', f'class="nav-link active" href="{out}" aria-current="page"')
     h = head.replace('{{TITLE}}', title).replace('{{DESC}}', desc)
-    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=1"></script>\n  <script src="studio.js?v=1"></script>\n  ', 'book': '<script src="book.js?v=1"></script>\n  '}.get(key, ''))
+    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=2"></script>\n  <script src="studio.js?v=1"></script>\n  ', 'book': '<script src="book.js?v=2"></script>\n  '}.get(key, ''))
     html = f'{h}<body data-page="{key}">\n{t}  <main>\n{page}  </main>\n{foot}'
     (ROOT / out).write_text(html, encoding='utf-8')
     print('wrote', out)

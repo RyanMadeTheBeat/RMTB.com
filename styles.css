@@ -360,6 +360,7 @@ body :is(.hero h1,.page-intro h1,.about-hero h1,.section h2,.about-body h2,.mani
 .book-when small{display:block;margin-top:14px;font-size:13px;line-height:1.5;color:#a8a9ae}
 .book-when .hero-cta{width:100%;justify-content:space-between}
 .book-choice{font-size:16px;min-height:24px;margin:20px 0 16px}.book-choice.is-missing{color:#fff;background:#24304f;padding:12px 14px;border-radius:8px}
+#book-late[hidden]{display:none}#book-late a{color:#fff;text-decoration:underline}
 .book-sent{grid-column:1/-1;background:#15171c;border-radius:12px;padding:28px}.book-sent p{font-size:15px;line-height:1.5}.book-sent a{color:#8fa7ff;text-decoration:underline}.book-sent[hidden]{display:none}
 .book-sent .plain-button{margin-top:12px}
 .calendar{font-size:15px}.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
