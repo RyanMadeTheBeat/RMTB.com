@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="146" y1="0" x2="1056" y2="800" gradientUnits="userSpaceOnUse"><stop stop-color="#111522"/><stop offset=".48" stop-color="#141727"/><stop offset="1" stop-color="#080A10"/></linearGradient>
+    <linearGradient id="city" x1="595" y1="354" x2="595" y2="714" gradientUnits="userSpaceOnUse"><stop stop-color="#29304A"/><stop offset="1" stop-color="#11131C"/></linearGradient>
+    <radialGradient id="moon" cx="0" cy="0" r="1" gradientTransform="matrix(0 288 -408 0 791 315)" gradientUnits="userSpaceOnUse"><stop stop-color="#4966FF" stop-opacity=".28"/><stop offset="1" stop-color="#4966FF" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1200v800H0z"/><path fill="url(#moon)" d="M0 0h1200v800H0z"/>
+  <circle cx="818" cy="234" r="98" fill="#AFC0FF" fill-opacity=".08"/><circle cx="818" cy="234" r="72" stroke="#AFC0FF" stroke-opacity=".24"/>
+  <path stroke="#879BFF" stroke-opacity=".18" d="M0 572c201-113 333-142 492-118 154 23 275 20 407-65 102-66 188-102 301-91"/>
+  <path fill="url(#city)" d="M0 500h85v-87h71v133h57V362h95v145h63V424h83v143h72V333h98v221h61V399h89v154h68V354h98v202h63V438h78v362H0V500Z"/>
+  <path stroke="#657CF8" stroke-opacity=".34" d="M0 692c183-40 316-47 474-34 180 14 343 32 726-54"/>
+  <g fill="#7890FF" fill-opacity=".55"><path d="M120 449h9v17h-9zM274 397h10v18h-10zM295 432h10v18h-10zM548 368h11v18h-11zM577 410h10v18h-10zM763 436h10v18h-10zM926 388h10v18h-10zM1080 479h10v18h-10z"/></g>
+  <path stroke="#FFFFFF" stroke-opacity=".08" d="M76 72h1048v656H76z"/>
+</svg>
