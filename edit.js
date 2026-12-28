@@ -31,6 +31,63 @@ window.applyEdits=async()=>{const d=read();document.querySelectorAll('.added-blo
  for(const b of d.blocks)place(b,nodes.get(b.after)||blockEl(b.after));
  if(editing&&!started){started=true;let ok=false;try{ok=await isAdmin()}catch{}if(!ok){location.href='studio.html?panel=website';return}startEditing(d,!!local())}
  afterApply?.()};
+/* Dragging something to a new place among its neighbours. The neighbours move, never the dragged one, so the pointer keeps its hold. */
+let newOrder=null,orderChanged=null,saving=Promise.resolve(),dropped=0;
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function moveBeside(el,other){
+ const kids=sortKids(el.parentElement),a=kids.indexOf(el),b=kids.indexOf(other),was=kids.map(k=>[k.offsetLeft,k.offsetTop]);
+ if(b>a)el.before(...kids.slice(a+1,b+1));else el.after(...kids.slice(b,a));
+ if(!calm())kids.forEach((k,i)=>{const x=was[i][0]-k.offsetLeft,y=was[i][1]-k.offsetTop;if(k!==el&&(x||y))k.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.7,.3,1)'})})
+}
+function sorted(group){
+ const name=Object.keys(SORTS).find(n=>group.matches(SORTS[n]));newOrder={...newOrder,[name]:sortKids(group).map(k=>k.dataset.sort)};
+ if(editing){orderChanged?.(name);return}
+ saving=saving.then(async()=>{const order=newOrder;if(!order)return;newOrder=null;try{await saveSite('order',{...siteData.order,...order});showToast('Saved. Visitors see it now.')}catch(e){console.error(e);if(!newOrder)orderGroups({...Object.fromEntries(Object.keys(order).map(n=>[n,firstOrder[n]])),...siteData.order});showToast('Could not save the new order. Sign in to the Studio and try again.')}})
+}
+function dragSort(el,e){
+ const group=el.parentElement,nav=group.matches('.main-nav'),kids=()=>sortKids(group),ids=()=>kids().map(k=>k.dataset.sort).join('|'),first=ids(),[x0,y0]=[e.clientX+scrollX,e.clientY+scrollY],fx=el.offsetLeft,fy=el.offsetTop,row=kids().every(k=>Math.abs(k.offsetTop-fy)<4),col=kids().every(k=>Math.abs(k.offsetLeft-fx)<4);let on=false;
+ const move=v=>{
+  if(v.pointerId!==e.pointerId)return;const dx=v.clientX+scrollX-x0,dy=v.clientY+scrollY-y0;
+  if(!on){if(Math.hypot(dx,dy)<6)return;on=true;el.classList.add('is-dragged');document.body.classList.add('is-sorting')}
+  const x=fx+(nav&&col?0:dx),y=fy+(nav&&row?0:dy);
+  if(row||col){
+   const pos=row?'offsetLeft':'offsetTop',size=row?'offsetWidth':'offsetHeight',middle=(row?x:y)+el[size]/2,all=kids(),i=all.indexOf(el),mid=o=>o[pos]+o[size]/2;
+   const after=all.slice(i+1).filter(o=>middle>mid(o)).pop(),before=all.slice(0,i).find(o=>middle<mid(o));if(after||before)moveBeside(el,after||before)
+  }else{
+   const far=o=>Math.hypot(o.offsetLeft+o.offsetWidth/2-x-el.offsetWidth/2,o.offsetTop+o.offsetHeight/2-y-el.offsetHeight/2),near=kids().reduce((a,b)=>far(b)<far(a)?b:a);if(near!==el)moveBeside(el,near)
+  }
+  el.style.transform=`translate(${x-el.offsetLeft}px,${y-el.offsetTop}px)`
+ };
+ const end=v=>{
+  if(v.pointerId!==e.pointerId)return;removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(!on)return;
+  dropped=performance.now();const from=el.style.transform;el.style.transform='';el.classList.remove('is-dragged');document.body.classList.remove('is-sorting');if(!calm())el.animate([{transform:from},{transform:'none'}],{duration:200,easing:'ease-out'});
+  if(ids()!==first)sorted(group)
+ };
+ addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end)
+}
+/* A drop is not a click, also when Option was let go first. */
+addEventListener('click',e=>{if(dropped&&performance.now()-dropped<80){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener('dragstart',e=>{if(document.body.matches('.is-peeking,.is-sorting')||editing&&e.target.closest?.('[data-sort]'))e.preventDefault()},true);
+addEventListener('pointerdown',e=>{if(e.button||!(document.body.classList.contains('is-peeking')||e.altKey&&document.body.classList.contains('is-editing'))||e.target.closest?.('.menu-grip'))return;const el=e.target.closest?.('[data-sort]');if(el){e.preventDefault();dragSort(el,e)}},true);
+/* Hold Option while signed in to see what can be changed on this page. A click opens the editor at the same place. */
+const signedIn=()=>{try{return !!localStorage.getItem('sb-'+new URL(CLOUD.url).hostname.split('.')[0]+'-auth-token')}catch{return false}},PEEK='ryanbeats-peek';
+const recall=()=>{try{const v=JSON.parse(sessionStorage.getItem(PEEK));sessionStorage.removeItem(PEEK);return v?.page===page?v:null}catch{return null}};
+const jump=(to,v)=>{sessionStorage.setItem(PEEK,JSON.stringify({page,...v}));location.href=to};
+const here=()=>location.pathname.split('/').pop()||'index.html';
+let peeked=null;
+if(!editing&&page!=='studio'&&page!=='admin'){
+ let wait,hint;const stop=()=>{clearTimeout(wait);wait=0;hint?.remove();hint=null;document.body.classList.remove('is-peeking')};
+ const show=()=>{document.body.classList.add('is-peeking');hint=document.createElement('div');hint.className='edit-bar is-peek';hint.setAttribute('role','status');hint.innerHTML='<span>Click to change. Drag the menu and the cards to move them.</span>';document.body.append(hint)};
+ addEventListener('keydown',e=>{if(e.key!=='Alt'||e.ctrlKey||e.metaKey||e.shiftKey){if(wait)stop();return}if(e.repeat||wait||!signedIn()||e.target.closest?.('input,textarea,select'))return;wait=setTimeout(show,220)});
+ addEventListener('keyup',e=>{if(e.key==='Alt'&&wait)stop()});addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);
+ for(const type of ['mousedown','click'])addEventListener(type,e=>{
+  if(!hint)return;e.preventDefault();e.stopImmediatePropagation();if(type!=='click')return;
+  const own=e.target.closest('[data-key]')||document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.key),card=!e.target.closest('.buy')&&e.target.closest('.track-card,.journal-card,.featured-grid,.beat-grid');
+  if(card){location.href='studio.html?panel='+(card.matches('.journal-card')?'news':'beats');return}
+  jump(here()+'?edit&lang='+LANG,{y:scrollY,key:own?.dataset.key,top:own?.getBoundingClientRect().top,at:[e.clientX,e.clientY]})
+ },true);
+ const back=recall();if(back?.back){const go=()=>scrollTo({top:back.y,behavior:'instant'});go();addEventListener('load',go,{once:true});afterApply=()=>{afterApply=null;go()}}
+}else if(editing)peeked=recall();
 function startEditing(d,fromLocal){
  let current=null,dirty=fromLocal,pick=null;const items=structuredClone(d.items),before=new Map(),blockStart=new Map();let blocks=structuredClone(d.blocks||[]);document.body.classList.add('is-editing');
  const bar=document.createElement('div');bar.className='edit-bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Edit page');
@@ -51,6 +108,14 @@ function startEditing(d,fromLocal){
  document.addEventListener('focusin',e=>{const own=e.target.closest?.('[data-lic],[data-word]');if(own){select(null);state.textContent=own.dataset.lic?'Changes on every beat':'Changes on every page'}});
  document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.closest('.edit-bar,.lang-switch,.cover')&&b.textContent.trim())state.textContent='Button words: Studio, Website, All words'});
  document.addEventListener('click',e=>{if(e.target.closest?.('.buy-price'))showToast('Prices are set in Studio, Beat library.')});
+ /* Dots on the menu and the cards, for touch screens and the arrow keys. Everywhere else: hold Option and drag. */
+ orderChanged=name=>{touch();state.textContent=name==='nav'?'Menu order changed, not saved':'Order changed, not saved'};
+ for(const el of document.querySelectorAll('.main-nav>[data-sort],.opp-grid>[data-sort]')){
+  const grip=document.createElement('button');grip.type='button';grip.className='menu-grip';grip.title='Drag to move';grip.setAttribute('aria-label','Move '+(el.querySelector('h3')||el).textContent.replace(/\d+/g,'').trim()+'. Drag, or use the arrow keys.');grip.innerHTML='<svg viewBox="0 0 10 16" fill="currentColor" aria-hidden="true"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>';el.prepend(grip);
+  grip.onclick=e=>{e.preventDefault();e.stopPropagation()};
+  grip.onkeydown=e=>{const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!step)return;e.preventDefault();const kids=sortKids(el.parentElement),other=kids[kids.indexOf(el)+step];if(!other)return;moveBeside(el,other);sorted(el.parentElement)};
+  grip.onpointerdown=e=>{if(e.button)return;e.preventDefault();e.stopPropagation();grip.focus({preventScroll:true});grip.setPointerCapture(e.pointerId);dragSort(el,e)}
+ }
  const text=el=>{el.contentEditable='true';el.spellcheck=false};
  /* You edit a copy. The page's own text waits untouched, so each language can be put back when you switch. */
  const begin=()=>{
@@ -74,7 +139,7 @@ function startEditing(d,fromLocal){
  const choose=fn=>{pick=fn;file.value='';file.click()};
  const store=async f=>{if(f.size>25*1024*1024){showToast('Images must be 25 MB or smaller.');return null}try{return await storePostMedia(f)}catch{showToast('Could not upload the image. Try again.');return null}};
  file.onchange=()=>{if(file.files[0])pick?.(file.files[0])};
- document.addEventListener('click',e=>{if(e.target.closest('.edit-bar'))return;const a=e.target.closest('main a,.site-footer a,main button,.announcement a,.main-nav a,[data-word]');if(a)e.preventDefault();
+ document.addEventListener('click',e=>{if(e.target.closest('.edit-bar'))return;const a=e.target.closest('main a,.site-footer a,main button,.announcement a,.main-nav a,[data-word]');if(a)e.preventDefault();if(e.target.closest('.topbar'))return;
   const el=target(e.target),img=(!el||el.tagName==='IMG'||el.dataset.type==='image')?imageAt(e):null;if(!el&&!img)return;e.stopPropagation();const sel=img?img.closest('.added-block')||img:el,again=current===sel;select(sel);
   if(img&&again)choose(async f=>{const key=await store(f);if(!key)return;img.src=await getPostMediaUrl(key);if(img.dataset.key)items[img.dataset.key]={...items[img.dataset.key],media:key};else img.dataset.media=key;touch()});
   else if(img)state.textContent='Click the image again to replace it'},true);
@@ -88,9 +153,15 @@ function startEditing(d,fromLocal){
  async function saveAll(){
   const button=bar.querySelector('[data-e=save]');button.disabled=true;state.textContent='Saving…';
   collect();
-  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);if(licDirty){await saveSite('licenses',{...siteData.licenses,...licenseDraft});licDirty=false}if(Object.keys(wordChanges).length){await saveSite('words',mergeWords(siteData.words,wordChanges));wordChanges={}}draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast('Saved. Visitors see it now.')}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
+  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);if(licDirty){await saveSite('licenses',{...siteData.licenses,...licenseDraft});licDirty=false}if(Object.keys(wordChanges).length){await saveSite('words',mergeWords(siteData.words,wordChanges));wordChanges={}}if(newOrder){const order=newOrder;await saveSite('order',{...siteData.order,...order});if(newOrder===order)newOrder=null}draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast('Saved. Visitors see it now.')}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
  begin();openWords();
+ if(peeked){
+  const close=bar.querySelector('a');close.href=here()+'?lang='+LANG;close.addEventListener('click',()=>{close.href=here()+'?lang='+LANG;sessionStorage.setItem(PEEK,JSON.stringify({page,back:true,y:scrollY}))});
+  const el=peeked.key&&nodes.get(peeked.key),go=()=>scrollTo({top:el?scrollY+el.getBoundingClientRect().top-peeked.top:peeked.y,behavior:'instant'});go();
+  const under=document.elementFromPoint(...peeked.at),spot=el||under?.closest('[data-word],[data-lic]')||under?.closest('a,label,.buy-half,.buy')?.querySelector('[data-word],[data-lic]');if(spot){if(spot.isContentEditable)spot.focus({preventScroll:true});if(el)select(el)}
+  document.fonts.ready.then(go)
+ }
  bar.onclick=async e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){setLang(l);return}const c=e.target.closest('[data-e]')?.dataset.e;if(!c)return;
   if(c==='save')saveAll();
   else if(c==='reset'){if(!confirm('Remove all your changes on this page?'))return;try{await saveSite(page,{items:{},blocks:[]});const all=load('edits',{});delete all[page];save('edits',all);dirty=false;location.reload()}catch{showToast('Could not reset the page. Try again.')}}

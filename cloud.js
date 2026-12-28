@@ -14,7 +14,7 @@ async function isAdmin(){const c=await cloud(),{data:{session}}=await c.auth.get
 /* Website texts, covers and store settings: one row per page. The last copy is kept for quick starts. */
 let siteData={};
 async function loadSite(){try{siteData=Object.fromEntries((await cloudFetch('site_content?select=page,data')).map(r=>[r.page,r.data]));save('site',siteData)}catch(e){console.warn('Site content not loaded',e);siteData=load('site',{})}}
-async function saveSite(page,data){cloudOk(await (await cloud()).from('site_content').upsert({page,data,updated_at:new Date().toISOString()}));siteData[page]=data}
+async function saveSite(page,data){cloudOk(await (await cloud()).from('site_content').upsert({page,data,updated_at:new Date().toISOString()}));siteData[page]=data;save('site',siteData)}
 
 const toPost=r=>({...r.data,id:r.id,status:r.status});
 async function loadPosts(){try{posts=(await cloudFetch('posts?select=id,status,data&status=eq.live&order=published_on.desc,data->>created.desc')).map(toPost);save('news',posts)}catch(e){console.warn('News not loaded',e);posts=load('news',[])}}
