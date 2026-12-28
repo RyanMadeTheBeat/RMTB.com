@@ -93,7 +93,7 @@ function setLang(next){
  try{localStorage.setItem('ryanbeats-lang',next)}catch{}
  const url=new URL(location.href);if(url.searchParams.has('lang')){url.searchParams.delete('lang');history.replaceState(null,'',url)}
  if(next===LANG)return;
- LANG=next;applyLang();document.dispatchEvent(new Event('langchange'))
+ window.beforeLang?.();LANG=next;applyLang();document.dispatchEvent(new Event('langchange'))
 }
 /* Keeps the page still when the language changes: every text gets the room its longer version needs.
    Both languages are measured in one go, before the browser draws anything. */

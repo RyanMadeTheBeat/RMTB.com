@@ -402,7 +402,7 @@ figure.added-block{max-width:none}.added-block img{display:block;width:100%;heig
 .edit-bar{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:4px;max-width:calc(100vw - 20px);overflow-x:auto;padding:8px;background:#191b20;border:1px solid #3a3c44;border-radius:14px;box-shadow:0 14px 40px #000a;font-size:14px;color:#f4f4f1}
 .edit-bar span{padding:0 12px;color:#b9bac0;white-space:nowrap}.edit-bar :is(button,a){flex:none;display:flex;align-items:center;min-height:44px;padding:0 13px;background:none;border:0;border-radius:9px;color:#f4f4f1;white-space:nowrap}
 .edit-bar :is(button,a):is(:hover,:focus-visible){background:#2b2e37}.edit-bar .is-main{background:#4169ff;font-weight:600}
-.page-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.page-list a{display:grid;gap:14px;padding:22px}.page-list h3{font-size:28px;margin:0}.page-list span{color:#8fa7ff;font-size:14px}.page-list a:is(:hover,:focus-visible){border-color:#4169ff}
+.page-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.page-list .admin-card{display:grid;gap:16px;padding:22px}.page-list h3{font-size:28px;margin:0}.page-list .admin-card div{display:flex;gap:8px}.page-list a{flex:1;display:grid;place-items:center;min-height:44px;border:1px solid #3a4052;border-radius:9px;color:#f4f4f1;font-size:15px}.page-list a:is(:hover,:focus-visible){background:#4169ff;border-color:#4169ff}
 .is-editing .toast{bottom:104px}
 /* ==== Studio sign-in and bookings ==== */
 .admin-view[hidden]{display:none}
@@ -518,3 +518,6 @@ html .hero h1{line-height:1.12;letter-spacing:.004em}
 @media(min-width:701px){.main-nav .nav-link{justify-content:center;text-align:center}.cart-trigger>span:not(.cart-icon){display:inline-block}}
 @media(max-width:700px){.hero h1{font-size:clamp(40px,13.6vw,104px)}.hero h1>span{white-space:nowrap}.main-nav .nav-link{text-align:left}.about-hero h1{font-size:clamp(42px,14.6vw,72px)}.newsletter h2{font-size:clamp(32px,10.6vw,47px)}}
 .both{display:grid}.both>*{grid-area:1/1}.both>[aria-hidden]{visibility:hidden}
+.edit-lang{display:flex;flex:none;gap:2px;padding:2px;border:1px solid #3a3c44;border-radius:11px}.edit-bar .edit-lang [aria-pressed="true"]{background:#f4f4f1;color:#0c0d10;font-weight:600}
+.is-editing .added-block[data-type=text]{cursor:text}
+.edit-bar .is-main{position:sticky;right:0;box-shadow:-10px 0 14px #191b20}
