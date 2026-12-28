@@ -517,3 +517,4 @@ html .hero h1{line-height:1.12;letter-spacing:.004em}
 @media(min-width:701px) and (max-height:820px){.hero h1{font-size:clamp(64px,min(8.7vw,14vh),150px)}}
 @media(min-width:701px){.main-nav .nav-link{justify-content:center;text-align:center}.cart-trigger>span:not(.cart-icon){display:inline-block}}
 @media(max-width:700px){.hero h1{font-size:clamp(40px,13.6vw,104px)}.hero h1>span{white-space:nowrap}.main-nav .nav-link{text-align:left}.about-hero h1{font-size:clamp(42px,14.6vw,72px)}.newsletter h2{font-size:clamp(32px,10.6vw,47px)}}
+.both{display:grid}.both>*{grid-area:1/1}.both>[aria-hidden]{visibility:hidden}
