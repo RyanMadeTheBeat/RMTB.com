@@ -35,3 +35,15 @@ async function uploadMedia(file){
  const f=file.type.startsWith('image/')?await shrinkImage(file):file,ext=(f.type.split('/')[1]||'bin').replace(/[^a-z0-9]/g,'').replace('jpeg','jpg').slice(0,8),path=`${new Date().getFullYear()}/${crypto.randomUUID()}.${ext}`;
  cloudOk(await (await cloud()).storage.from('media').upload(path,f,{contentType:f.type,cacheControl:'31536000'}));return MEDIA_BASE+path
 }
+
+
+/* Beats. Visitors only get the live ones; the Studio also gets drafts. */
+const toBeat=({audio_url,cover_url,created_at,...b})=>({...b,audioUrl:audio_url||'',cover:cover_url||'',created:created_at});
+const fromBeat=({audioUrl,cover,created,...b})=>({...b,audio_url:audioUrl||null,cover_url:cover||null});
+async function loadBeats(){try{beats=(await cloudFetch('beats?select=*&status=eq.live&order=position,created_at.desc')).map(toBeat);save('beats-live',beats)}catch(e){console.warn('Beats not loaded',e);beats=load('beats-live',[])}}
+async function loadAllBeats(){beats=cloudOk(await (await cloud()).from('beats').select('*').order('position').order('created_at',{ascending:false})).map(toBeat)}
+async function addBeat(b){return toBeat(cloudOk(await (await cloud()).from('beats').insert(fromBeat(b)).select().single()))}
+async function updateBeat(id,changes){const r=cloudOk(await (await cloud()).from('beats').update(changes).eq('id',id).select());if(!r.length)throw new Error('Beat not found');return toBeat(r[0])}
+async function removeBeat(id){cloudOk(await (await cloud()).from('beats').delete().eq('id',id))}
+/* Clears out a file nobody uses any more. If it fails, the file just stays. */
+async function dropMedia(url){if(!String(url).startsWith(MEDIA_BASE))return;try{await (await cloud()).storage.from('media').remove([url.slice(MEDIA_BASE.length)])}catch{}}

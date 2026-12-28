@@ -89,7 +89,7 @@ function renderCoverPanel(host){
  f.onsubmit=e=>e.preventDefault();
  f.oninput=async e=>{const t=e.target;if(t.name==='image'){if(!t.files[0])return;try{o.image=await createImageBitmap(t.files[0])}catch{showToast('That image could not be opened. Try a JPG or PNG.');return}}else if(['zoom','x','y'].includes(t.name))o[t.name]=Number(t.value);else if(t.name in o)o[t.name]=t.value;draw()};
  $('#cover-download').onclick=async()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(await blob(3000));a.download=(o.title.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-')||'cover')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch{showToast('Could not create the file.')}};
- $('#cover-use').onclick=async()=>{try{const key=await storePostMedia(await blob(1000));await saveSite('covers',{...siteData.covers,[f.beat.value]:key});showToast('Cover is live in the store.')}catch{showToast('Could not save the cover.')}};
+ $('#cover-use').onclick=async()=>{try{const key=await storePostMedia(await blob(1000));const n=await updateBeat(f.beat.value,{cover_url:key});beats=beats.map(b=>b.id===n.id?n:b);showToast(n.status==='live'?'Cover is live in the store.':'Cover saved.')}catch{showToast('Could not save the cover.')}};
  Promise.all([document.fonts.load('900 40px "Barlow Condensed"'),document.fonts.load('700 40px "Barlow Condensed"')]).then(draw,draw);
 }
 
@@ -101,7 +101,7 @@ async function startStudio(panel){
  $('#studio-login')?.remove();view.hidden=false;
  const c=await cloud(),{data:{session}}=await c.auth.getSession();$('.user-chip b').textContent=session.user.email;
  $('#logout').onclick=async e=>{e.preventDefault();await c.auth.signOut({scope:'local'});location.href='studio.html'};
- try{await loadAllPosts()}catch{showToast('News could not load. Reload the page.')}
+ try{await Promise.all([loadAllPosts(),loadAllBeats()])}catch{showToast('Some content could not load. Reload the page.')}
  switchPanel(panel);
  c.channel('studio-bookings').on('postgres_changes',{event:'*',schema:'public',table:'bookings'},p=>{if(p.eventType==='INSERT')showToast(`New booking: ${p.new.name}, ${p.new.day} ${p.new.start_time.slice(0,5)}`);if(activePanel==='bookings')renderBookingsPanel($('#admin-content'))}).subscribe();
 }
