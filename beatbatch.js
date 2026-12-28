@@ -83,32 +83,54 @@ async function studyBatch(){
 
 /* ---- The list ---- */
 const rowEl=r=>$(`[data-row="${r.id}"]`);
-function rowText(r){return r.state==='wait'?'Waiting…':r.state==='reading'?'Listening…':r.state==='sending'?'Uploading…':r.msg||[!String(r.key||'').trim()&&'Fill in the key.',!r.bpm?'Fill in the BPM.':r.guess&&'The BPM is a guess, it can be half or double.'].filter(Boolean).join(' ')||'Ready'}
-function paintRow(r){const el=rowEl(r);if(!el)return;el.dataset.state=r.state;el.querySelector('.batch-state').textContent=rowText(r);const cv=el.querySelector('canvas');if(cv&&r.levels){drawSong(cv,r.levels,r.duration,r.start,56);el.querySelector('.clip-time').textContent=`Clip ${fmtTime(r.start)}–${fmtTime(r.start+Math.min(CLIP_SECONDS,r.duration))}`}}
+const waiting=r=>r.state==='wait'||r.state==='reading';
+/* What stops a beat from going live, field by field. The key may be left out. */
+function rowProblems(r){
+ if(r.state!=='ready')return {};
+ const p={};
+ if(!String(r.title).trim())p.title='Give it a title';
+ if(!String(r.genre).trim())p.genre='Choose a genre';
+ if(!(Number.isInteger(r.bpm)&&r.bpm>=40&&r.bpm<=220))p.bpm=r.bpm?'Must be 40 to 220':'Fill in the BPM';
+ if(!(Number.isInteger(r.price)&&r.price>=1&&r.price<=100000))p.price='Fill in a price';
+ return p
+}
+const isReady=r=>r.on&&r.state==='ready'&&!Object.keys(rowProblems(r)).length;
+function rowText(r){
+ if(r.state==='wait')return 'Waiting…';if(r.state==='reading')return 'Listening…';if(r.state==='sending')return 'Uploading…';if(r.msg)return r.msg;
+ const p=Object.values(rowProblems(r));return p.length?`${p.join('. ')}.`:r.guess?'Ready. The BPM is a guess, check that it is not half or double.':'Ready'
+}
+function paintRow(r){const el=rowEl(r);if(!el)return;el.dataset.state=r.state;el.querySelector('.batch-state').textContent=rowText(r);
+ const wrong=r.on?rowProblems(r):{};el.classList.toggle('needs-fix',!!Object.keys(wrong).length);el.classList.toggle('is-ready',isReady(r)&&!r.msg);
+ for(const i of el.querySelectorAll('.batch-fields [data-k]')){const t=wrong[i.dataset.k]||'',m=i.closest('label').querySelector('.field-error');i.setAttribute('aria-invalid',!!t);if(m)m.textContent=t}
+ for(const [act,n] of [['half',r.bpm/2],['double',r.bpm*2]]){const b=el.querySelector(`[data-act=${act}]`),v=Math.round(n);b.hidden=!r.guess||batch.uploading||v<40||v>220;b.textContent=`Use ${v}`}
+ const cv=el.querySelector('canvas');if(cv&&r.levels){drawSong(cv,r.levels,r.duration,r.start,56);el.querySelector('.clip-time').textContent=`Clip ${fmtTime(r.start)}–${fmtTime(r.start+Math.min(CLIP_SECONDS,r.duration))}`}}
 function rowHtml(r){
- const v=k=>escapeHtml(r[k]??''),lock=batch.uploading||r.state==='bad'?'disabled':'';
- return `<li class="batch-row" data-row="${r.id}" data-state="${r.state}"><label class="batch-on"><input type="checkbox" data-k="on" ${r.on?'checked':''} ${lock} aria-label="Include ${v('title')}"/></label><div class="batch-main"><div class="batch-fields"><label class="wide">Title<input data-k="title" maxlength="80" value="${v('title')}" ${lock}/></label><label>Genre<input data-k="genre" maxlength="40" list="batch-genres" value="${v('genre')}" ${lock}/></label><label>BPM<input data-k="bpm" type="number" inputmode="numeric" min="40" max="220" value="${v('bpm')}" ${lock}/></label><label>Key<input data-k="key" maxlength="12" value="${v('key')}" ${lock}/></label><label>Price<input data-k="price" type="number" inputmode="numeric" min="1" max="100000" value="${v('price')}" ${lock}/></label></div>${r.levels?`<div class="batch-clip"><button type="button" class="plain-button" data-act="listen">Listen</button><canvas aria-hidden="true"></canvas><input type="range" data-k="start" min="0" max="${Math.floor(Math.max(0,r.duration-CLIP_SECONDS))}" value="${r.start}" ${lock} ${r.duration-CLIP_SECONDS<1?'disabled':''} aria-label="Where the clip starts"/><span class="clip-time"></span></div>`:''}<p class="batch-meta"><span class="batch-state" role="status"></span><small>${escapeHtml(r.path)}${r.cover?' · with cover image':''}</small></p></div><button type="button" class="plain-button batch-x" data-act="drop" aria-label="Take ${v('title')} off the list" ${batch.uploading?'disabled':''}>×</button></li>`
+ const v=k=>escapeHtml(r[k]??''),lock=batch.uploading||r.state==='bad'?'disabled':'',err='<span class="field-error"></span>';
+ return `<li class="batch-row" data-row="${r.id}" data-state="${r.state}"><label class="batch-on"><input type="checkbox" data-k="on" ${r.on?'checked':''} ${lock} aria-label="Include ${v('title')}"/></label><div class="batch-main"><div class="batch-fields"><label class="wide">Title<input data-k="title" maxlength="80" value="${v('title')}" ${lock}/>${err}</label><label>Genre<select data-k="genre" ${lock}>${genreOptions(r.genre,batch.rows.map(x=>x.genre))}</select>${err}</label><label>BPM<input data-k="bpm" type="number" inputmode="numeric" min="40" max="220" value="${v('bpm')}" ${lock}/>${err}</label><label>Key (optional)<select data-k="key" ${lock}>${keyOptions(r.key||'')}</select></label><label>Price<input data-k="price" type="number" inputmode="numeric" min="1" max="100000" value="${v('price')}" ${lock}/>${err}</label></div>${r.levels?`<div class="batch-clip"><button type="button" class="plain-button" data-act="listen">Listen</button><canvas aria-hidden="true"></canvas><input type="range" data-k="start" min="0" max="${Math.floor(Math.max(0,r.duration-CLIP_SECONDS))}" value="${r.start}" ${lock} ${r.duration-CLIP_SECONDS<1?'disabled':''} aria-label="Where the clip starts"/><span class="clip-time"></span></div>`:''}<p class="batch-meta"><span class="batch-state" role="status"></span><button type="button" class="plain-button bpm-swap" data-act="half" hidden></button><button type="button" class="plain-button bpm-swap" data-act="double" hidden></button><small>${escapeHtml(r.path)}${r.cover?' · with cover image':''}</small></p></div><button type="button" class="plain-button batch-x" data-act="drop" aria-label="Take ${v('title')} off the list" ${batch.uploading?'disabled':''}>×</button></li>`
 }
 function renderRow(r){const el=rowEl(r);if(!el)return;const at=el.contains(document.activeElement)?document.activeElement.dataset.k:'';if(batchPlaying===r)stopBatchAudio();el.outerHTML=rowHtml(r);paintRow(r);if(at)rowEl(r).querySelector(`[data-k="${at}"]`)?.focus()}
 function paintBatch(){
  const go=$$('[data-send]');if(!go.length)return;
- const on=batch.rows.filter(r=>r.on),busy=on.some(r=>r.state==='wait'||r.state==='reading'),left=batch.rows.filter(r=>r.state==='wait'||r.state==='reading').length;
- go.forEach(b=>{b.disabled=batch.uploading||busy||!on.length;b.textContent=b.dataset.send==='live'?`PUBLISH ${on.length}`:`Save ${on.length} hidden`});
+ const on=batch.rows.filter(r=>r.on),ok=on.filter(isReady),wrong=on.filter(r=>Object.keys(rowProblems(r)).length),left=batch.rows.filter(waiting).length,busy=on.some(waiting);
+ go.forEach(b=>{b.disabled=batch.uploading||busy||!ok.length;b.textContent=b.dataset.send==='live'?`PUBLISH ${busy?on.length:ok.length}`:`Save ${busy?on.length:ok.length} hidden`});
  $('#batch-clear').textContent=batch.uploading?(batch.stop?'Stopping…':'Stop'):'Clear the list';$('#batch-clear').disabled=batch.uploading&&batch.stop;
- $('#batch-note').textContent=batch.uploading?batch.progress:[left&&`Listening to the songs, ${left} left.`,batch.note].filter(Boolean).join(' ')
+ $('#batch-note').textContent=batch.uploading?batch.progress:[left&&`Listening to the songs, ${left} left.`,batch.note,!left&&on.length&&(wrong.length?`${ok.length} of ${on.length} ready. ${ok.length?`Fix ${wrong.length===1?'this one':'these'}, or publish the rest first:`:`Fix ${wrong.length===1?'this':'these'} first:`}`:`${ok.length===1?'The beat is':`${ok.length} beats are`} ready.`)].filter(Boolean).join(' ');
+ const fixes=$('#batch-fixes');fixes.hidden=batch.uploading||!!left||!wrong.length;
+ fixes.innerHTML=wrong.slice(0,4).map(r=>`<li><button type="button" class="plain-button" data-fix="${r.id}"><b>${escapeHtml(String(r.title).trim()||r.path)}</b> ${escapeHtml(Object.values(rowProblems(r)).join('. '))}</button></li>`).join('')+(wrong.length>4?`<li>and ${wrong.length-4} more, marked in the list</li>`:'')
 }
 function renderBatch(){
  const host=$('#beat-batch');if(!host)return;stopBatchAudio();
  const d=batch.defaults??={genre:beats[0]?.genre||'Hip-hop',price:beats[0]?.price||299,label:'NEW',featured:true},lock=batch.uploading?'disabled':'',canFolder='webkitdirectory' in HTMLInputElement.prototype&&!matchMedia('(pointer:coarse)').matches;
  host.innerHTML=`<div class="drop-zone" id="drop-zone"><b>${matchMedia('(pointer:coarse)').matches?'Pick several songs':'Drop a folder or several songs here'}</b><span>MP3 or WAV. Only a 30 second clip of each song is uploaded. Name the files like “Night Run 140bpm F#m” and the BPM and key fill themselves in. A picture with the same name as the song becomes its cover.</span><div><button type="button" class="admin-action" id="pick-files" ${lock}>CHOOSE FILES</button>${canFolder?`<button type="button" class="plain-button" id="pick-folder" ${lock}>Choose a folder</button>`:''}</div><input type="file" id="batch-files" multiple accept="audio/*,image/*,.mp3,.wav,.aif,.aiff,.m4a,.flac" hidden/><input type="file" id="batch-folder" webkitdirectory hidden/></div>
- ${batch.rows.length?`<div class="admin-form batch-box"><fieldset class="batch-all" ${lock}><legend>For every beat in the list</legend><label>Genre<input data-all="genre" maxlength="40" list="batch-genres" value="${escapeHtml(d.genre)}"/></label><label>Price (SEK)<input data-all="price" type="number" inputmode="numeric" min="1" max="100000" value="${d.price}"/></label><label>Tag<select data-all="label">${['','NEW','HOT'].map(l=>`<option value="${l}" ${l===d.label?'selected':''}>${l||'None'}</option>`).join('')}</select></label><label class="check-row"><input type="checkbox" data-all="featured" ${d.featured?'checked':''}/> Home page (first four show)</label></fieldset><datalist id="batch-genres">${[...new Set(['Hip-hop','Trap','Pop','R&B','Rock','Drill','House',...beats.map(b=>b.genre)])].map(g=>`<option value="${escapeHtml(g)}">`).join('')}</datalist><ul class="batch-list">${batch.rows.map(rowHtml).join('')}</ul><div class="batch-foot"><p id="batch-note" role="status"></p><div class="form-actions"><button type="button" class="plain-button" id="batch-clear"></button><button type="button" class="plain-button" data-send="draft"></button><button type="button" class="admin-action" data-send="live"></button></div></div></div>`:batch.note?`<p class="batch-empty" role="status">${escapeHtml(batch.note)}</p>`:''}`;
+ ${batch.rows.length?`<div class="admin-form batch-box"><fieldset class="batch-all" ${lock}><legend>Set the same for every beat</legend><label>Genre<select data-all="genre">${genreOptions(d.genre,batch.rows.map(r=>r.genre))}</select></label><label>Price (SEK)<input data-all="price" type="number" inputmode="numeric" min="1" max="100000" value="${d.price}"/></label><label>Tag<select data-all="label">${['','NEW','HOT'].map(l=>`<option value="${l}" ${l===d.label?'selected':''}>${l||'None'}</option>`).join('')}</select></label><label class="check-row"><input type="checkbox" data-all="featured" ${d.featured?'checked':''}/> Home page (first four show)</label></fieldset><ul class="batch-list">${batch.rows.map(rowHtml).join('')}</ul><div class="batch-foot"><p id="batch-note" role="status"></p><ul id="batch-fixes" hidden></ul><div class="form-actions"><button type="button" class="plain-button" id="batch-clear"></button><button type="button" class="plain-button" data-send="draft"></button><button type="button" class="admin-action" data-send="live"></button></div></div></div>`:batch.note?`<p class="batch-empty" role="status">${escapeHtml(batch.note)}</p>`:''}`;
  batch.rows.forEach(paintRow);paintBatch();
  const files=$('#batch-files'),folder=$('#batch-folder'),take=i=>{const l=[...i.files].map(f=>({file:f,path:f.webkitRelativePath||f.name}));i.value='';if(l.length)addToBatch(l)};
  $('#pick-files').onclick=()=>files.click();if($('#pick-folder'))$('#pick-folder').onclick=()=>folder.click();files.onchange=()=>take(files);folder.onchange=()=>take(folder);
  const box=host.querySelector('.batch-box');if(!box)return;
  box.oninput=e=>{
   const t=e.target,val=t.type==='checkbox'?t.checked:t.type==='number'||t.type==='range'?(t.value===''?'':Number(t.value)):t.value;
-  if(t.dataset.all){d[t.dataset.all]=val;if(['genre','price'].includes(t.dataset.all))for(const r of batch.rows){r[t.dataset.all]=val;const i=rowEl(r)?.querySelector(`[data-k="${t.dataset.all}"]`);if(i)i.value=val}return}
+  if(val==='__new')return;
+  if(t.dataset.all){d[t.dataset.all]=val;if(['genre','price'].includes(t.dataset.all))for(const r of batch.rows){r[t.dataset.all]=val;const i=rowEl(r)?.querySelector(`[data-k="${t.dataset.all}"]`);if(i){if(i.matches('select')&&![...i.options].some(o=>o.value===val)){i.querySelector('[data-own]')?.remove();i.add(new Option(val||'Choose a genre',val),0);i.options[0].dataset.own=''}i.value=val}if(!waiting(r))paintRow(r)}paintBatch();return}
   const k=t.dataset.k,r=batch.rows.find(x=>x.id===t.closest('[data-row]')?.dataset.row);if(!r||!k)return;
   r[k]=val;if(k==='bpm')r.guess=false;if(k==='start'&&batchPlaying===r)stopBatchAudio();if(k!=='on'&&r.state==='ready')r.msg='';paintRow(r);paintBatch()
  };
@@ -116,17 +138,17 @@ function renderBatch(){
   const act=e.target.closest('[data-act]')?.dataset.act,r=batch.rows.find(x=>x.id===e.target.closest('[data-row]')?.dataset.row),send=e.target.closest('[data-send]')?.dataset.send;
   if(act==='drop'){batch.rows=batch.rows.filter(x=>x!==r);if(batchPlaying===r)stopBatchAudio();if(batch.rows.length){rowEl(r).remove();paintBatch()}else{batch.note='';renderBatch()}}
   else if(act==='listen')listenRow(r);
+  else if(act==='half'||act==='double'){r.bpm=Math.round(act==='half'?r.bpm/2:r.bpm*2);rowEl(r).querySelector('[data-k=bpm]').value=r.bpm;paintRow(r);paintBatch()}
+  else if(e.target.closest('[data-fix]')){const x=batch.rows.find(q=>q.id===e.target.closest('[data-fix]').dataset.fix),field=rowEl(x).querySelector('[aria-invalid=true]');rowEl(x).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});field?.focus({preventScroll:true})}
   else if(send)sendBatch(send);
   else if(e.target.closest('#batch-clear')){if(batch.uploading){batch.stop=true;paintBatch()}else{batch.rows=[];batch.note='';renderBatch()}}
  }
 }
 function listenRow(r){const was=batchPlaying===r;stopBatchAudio();if(was)return;player.pause();stopClip();batchPlaying=r;rowEl(r).querySelector('[data-act=listen]').textContent='Stop';batchAudio.src=URL.createObjectURL(r.file);batchAudio.currentTime=r.start;batchAudio.play().catch(()=>{if(batchPlaying===r){stopBatchAudio();showToast('This browser could not play the file.')}})}
-const rowProblem=r=>!String(r.title).trim()?'Give it a title.':!String(r.genre).trim()?'Fill in the genre.':!(Number.isInteger(r.bpm)&&r.bpm>=40&&r.bpm<=220)?'BPM must be 40 to 220.':!String(r.key||'').trim()?'Fill in the key.':!(Number.isInteger(r.price)&&r.price>=1&&r.price<=100000)?'Check the price.':'';
 async function sendBatch(status){
- const list=batch.rows.filter(r=>r.on),wrong=list.filter(r=>(r.msg=rowProblem(r)));
- if(wrong.length){list.forEach(paintRow);batch.note=`${wrong.length} ${wrong.length===1?'beat needs':'beats need'} a fix before you can upload.`;paintBatch();rowEl(wrong[0]).scrollIntoView({behavior:'smooth',block:'center'});return}
- if(status==='live'&&list.length>1&&!confirm(`Publish ${list.length} beats? Everyone can see them right away.`))return;
- stopBatchAudio();batch.uploading=true;batch.stop=false;batch.progress='';renderBatch();
+ const list=batch.rows.filter(isReady),later=batch.rows.filter(r=>r.on).length-list.length;if(!list.length)return;
+ if(status==='live'&&(list.length>1||later)&&!confirm(`Publish ${list.length} ${list.length===1?'beat':'beats'}? Everyone can see ${list.length===1?'it':'them'} right away.${later?` ${later} that ${later===1?'needs':'need'} a fix will stay in the list.`:''}`))return;
+ stopBatchAudio();batch.uploading=true;batch.stop=false;batch.progress='';batch.note='';renderBatch();
  /* New beats go on top, in the same order as in the list. */
  const first=Math.min(0,...beats.map(b=>b.position))-list.length;let done=0,failed=0;
  for(const [i,r] of list.entries()){
@@ -135,7 +157,7 @@ async function sendBatch(status){
   let audioUrl='',cover='';
   try{
    const clip=await cutClip(await openSong(r.file),r.start);audioUrl=await uploadMedia(clip);if(r.cover)cover=await uploadMedia(r.cover);
-   const b=await createBeat({title:r.title.trim(),genre:r.genre.trim(),bpm:r.bpm,key:r.key.trim(),price:r.price,mood:'',label:batch.defaults.label,featured:batch.defaults.featured,status,audioUrl,cover,position:first+i});
+   const b=await createBeat({title:r.title.trim(),genre:r.genre.trim(),bpm:r.bpm,key:String(r.key||'').trim(),price:r.price,mood:'',label:batch.defaults.label,featured:batch.defaults.featured,status,audioUrl,cover,position:first+i});
    beats=[...beats,b].sort((a,b)=>a.position-b.position);batch.rows=batch.rows.filter(x=>x!==r);rowEl(r)?.remove();done++
   }catch(e){console.error(e);failed++;dropMedia(audioUrl);dropMedia(cover);r.state='ready';r.msg='Could not upload. Press the button to try again.';paintRow(r)}
  }

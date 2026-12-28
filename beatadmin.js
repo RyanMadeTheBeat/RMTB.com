@@ -21,7 +21,7 @@ function stopClip(){stopBatchAudio();if(clipSource){clipSource.onended=null;try{
 function renderBeatPanel(host){
  stopClip();
  const live=beats.filter(b=>b.status==='live').length;
- host.innerHTML=`<div class="admin-section-head"><div><h3>Beat library</h3><p>${live} live, ${beats.length-live} hidden. The order here is the order in the store.</p></div><button class="admin-action" id="new-beat">ADD ONE BEAT</button></div><div id="beat-form-wrap"></div><div id="beat-batch"></div><ul class="beat-list">${beats.map((b,i)=>{const id=escapeHtml(b.id),t=escapeHtml(b.title);return `<li class="admin-card beat-row"><button type="button" class="beat-thumb" style="background-image:url('${beatCover(b)}')" ${b.audioUrl?`data-play="${id}" aria-label="Play ${t}"`:`disabled aria-label="${t} has no preview"`}>${b.audioUrl?ICON_PLAY:''}</button><div class="beat-info"><b>${t}</b><span>${escapeHtml(b.genre)} · ${b.bpm} BPM · ${escapeHtml(b.key)} · ${fmt(b.price)}</span><span class="beat-state" data-live="${b.status==='live'}">${b.status==='live'?'Live':'Hidden'}${b.featured?' · On the home page':''}</span></div><div class="beat-actions" data-id="${id}"><button type="button" class="plain-button" data-do="up" aria-label="Move ${t} up" ${i?'':'disabled'}>↑</button><button type="button" class="plain-button" data-do="down" aria-label="Move ${t} down" ${i<beats.length-1?'':'disabled'}>↓</button><button type="button" class="plain-button" data-do="edit">Edit</button><button type="button" class="plain-button" data-do="toggle">${b.status==='live'?'Hide':'Publish'}</button><button type="button" class="plain-button" data-do="remove">Remove</button></div></li>`}).join('')||'<li class="empty-state">No beats yet. Add your first one.</li>'}</ul>`;
+ host.innerHTML=`<div class="admin-section-head"><div><h3>Beat library</h3><p>${live} live, ${beats.length-live} hidden. The order here is the order in the store.</p></div><button class="admin-action" id="new-beat">ADD ONE BEAT</button></div><div id="beat-form-wrap"></div><div id="beat-batch"></div><ul class="beat-list">${beats.map((b,i)=>{const id=escapeHtml(b.id),t=escapeHtml(b.title);return `<li class="admin-card beat-row"><button type="button" class="beat-thumb" style="background-image:url('${beatCover(b)}')" ${b.audioUrl?`data-play="${id}" aria-label="Play ${t}"`:`disabled aria-label="${t} has no preview"`}>${b.audioUrl?ICON_PLAY:''}</button><div class="beat-info"><b>${t}</b><span>${escapeHtml(b.genre)} · ${beatFacts(b)} · ${fmt(b.price)}</span><span class="beat-state" data-live="${b.status==='live'}">${b.status==='live'?'Live':'Hidden'}${b.featured?' · On the home page':''}</span></div><div class="beat-actions" data-id="${id}"><button type="button" class="plain-button" data-do="up" aria-label="Move ${t} up" ${i?'':'disabled'}>↑</button><button type="button" class="plain-button" data-do="down" aria-label="Move ${t} down" ${i<beats.length-1?'':'disabled'}>↓</button><button type="button" class="plain-button" data-do="edit">Edit</button><button type="button" class="plain-button" data-do="toggle">${b.status==='live'?'Hide':'Publish'}</button><button type="button" class="plain-button" data-do="remove">Remove</button></div></li>`}).join('')||'<li class="empty-state">No beats yet. Add your first one.</li>'}</ul>`;
  $('#new-beat').onclick=()=>showBeatForm();renderBatch();
  $('.beat-list').onclick=async e=>{
   const btn=e.target.closest('[data-do]');if(!btn)return;
@@ -39,13 +39,30 @@ function renderBeatPanel(host){
  }
 }
 
+/* ---- Menus for genre and key, shared with the batch list ---- */
+const opt=(v,now,text=v)=>`<option value="${escapeHtml(v)}" ${v===now?'selected':''}>${escapeHtml(text)}</option>`;
+function genreOptions(now,extra=[]){
+ const all=[...new Set(['Hip-hop','Trap','Pop','R&B','Rock','Drill','House','Afrobeat','Reggaeton','Soul','Lo-fi',...beats.map(b=>b.genre),...extra,now].filter(g=>g?.trim()))];
+ return `${now?'':'<option value="" selected>Choose a genre</option>'}${all.map(g=>opt(g,now)).join('')}<option value="__new">Write your own…</option>`
+}
+const MINOR=['Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm'],MAJOR=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const keyOptions=now=>`${opt('',now,'Not set')}${now&&![...MINOR,...MAJOR].includes(now)?opt(now,now):''}<optgroup label="Minor">${MINOR.map(k=>opt(k,now)).join('')}</optgroup><optgroup label="Major">${MAJOR.map(k=>opt(k,now)).join('')}</optgroup>`;
+/* "Write your own" turns the menu into a text field. Left empty, the menu comes back. */
+document.addEventListener('focusin',e=>{if(e.target.matches?.('select')&&e.target.value!=='__new')e.target.dataset.was=e.target.value});
+document.addEventListener('change',e=>{
+ const menu=e.target;if(!menu.matches?.('select')||menu.value!=='__new'){if(menu.matches?.('select'))menu.dataset.was=menu.value;return}
+ const was=menu.dataset.was??([...menu.options].find(o=>o.defaultSelected)?.value||''),field=document.createElement('input');field.maxLength=40;field.placeholder='Your genre';field.required=menu.required;if(menu.name)field.name=menu.name;for(const k of ['k','all'])if(menu.dataset[k])field.dataset[k]=menu.dataset[k];
+ menu.replaceWith(field);field.focus();
+ field.addEventListener('blur',()=>{if(field.value.trim()||!field.isConnected)return;menu.value=was;field.replaceWith(menu);menu.dispatchEvent(new Event('input',{bubbles:true}))})
+});
+
 function showBeatForm(beat){
  stopClip();
- const wrap=$('#beat-form-wrap'),v=k=>escapeHtml(beat?.[k]??''),genres=[...new Set(['Hip-hop','Trap','Pop','R&B','Rock','Drill','House',...beats.map(b=>b.genre)])];
+ const wrap=$('#beat-form-wrap'),v=k=>escapeHtml(beat?.[k]??'');
  let song=null,start=0,levels=[],ready=0;
  wrap.innerHTML=`<form class="admin-form" id="beat-form"><h4>${beat?'Edit '+v('title'):'Add a beat'}</h4>
  <div class="clip-box"><label>Song (MP3 or WAV)<input name="audio" type="file" accept="audio/*,.mp3,.wav,.aif,.aiff,.m4a,.flac"/><small>Only a 30 second clip is uploaded. The full song stays with you.${beat?.audioUrl?' Leave empty to keep the current clip.':''}</small></label><div id="clip-tools" hidden><canvas id="clip-wave" height="72" aria-hidden="true"></canvas><label><span id="clip-label"></span><input id="clip-start" type="range" min="0" step="1"/></label><button type="button" class="plain-button" id="clip-play">Listen to the clip</button></div></div>
- <div class="form-grid"><label>Title<input name="title" required maxlength="80" value="${v('title')}"/></label><label>Genre<input name="genre" required maxlength="40" list="genre-list" value="${v('genre')}"/><datalist id="genre-list">${genres.map(g=>`<option value="${escapeHtml(g)}">`).join('')}</datalist></label><label>BPM<input name="bpm" type="number" inputmode="numeric" min="40" max="220" required value="${v('bpm')}"/></label><label>Key<input name="key" required maxlength="12" placeholder="Am" value="${v('key')}"/></label><label>Price, Commercial (SEK)<input name="price" type="number" inputmode="numeric" min="1" max="100000" required value="${beat?.price??299}"/></label><label>Mood (helps the search)<input name="mood" maxlength="60" value="${v('mood')}"/></label><label>Tag on the cover<select name="label">${[...new Set(['','NEW','HOT',beat?.label||''])].map(l=>`<option value="${escapeHtml(l)}" ${l===(beat?.label??'NEW')?'selected':''}>${escapeHtml(l)||'None'}</option>`).join('')}</select></label><label>Cover image<input name="cover" type="file" accept="image/*"/><small>Square works best. No image gives the standard cover. You can also make one in Cover art.</small></label><label class="check-row full"><input name="featured" type="checkbox" ${beat?.featured??true?'checked':''}/> Show on the home page (the first four show)</label></div>
+ <div class="form-grid"><label>Title<input name="title" required maxlength="80" value="${v('title')}"/></label><label>Genre<select name="genre" required>${genreOptions(beat?.genre||'')}</select></label><label>BPM<input name="bpm" type="number" inputmode="numeric" min="40" max="220" required value="${v('bpm')}"/></label><label>Key (optional)<select name="key">${keyOptions(beat?.key||'')}</select></label><label>Price, Commercial (SEK)<input name="price" type="number" inputmode="numeric" min="1" max="100000" required value="${beat?.price??299}"/></label><label>Mood (helps the search)<input name="mood" maxlength="60" value="${v('mood')}"/></label><label>Tag on the cover<select name="label">${[...new Set(['','NEW','HOT',beat?.label||''])].map(l=>`<option value="${escapeHtml(l)}" ${l===(beat?.label??'NEW')?'selected':''}>${escapeHtml(l)||'None'}</option>`).join('')}</select></label><label>Cover image<input name="cover" type="file" accept="image/*"/><small>Square works best. No image gives the standard cover. You can also make one in Cover art.</small></label><label class="check-row full"><input name="featured" type="checkbox" ${beat?.featured??true?'checked':''}/> Show on the home page (the first four show)</label></div>
  <p role="alert" id="beat-note"></p><div class="form-actions"><button type="button" class="plain-button" id="cancel-beat">Cancel</button><button class="plain-button" value="draft">Save hidden</button><button class="admin-action" value="live">${beat?.status==='live'?'SAVE CHANGES':'PUBLISH BEAT'}</button></div></form>`;
  const f=$('#beat-form'),range=$('#clip-start'),cv=$('#clip-wave'),note=$('#beat-note'),buttons=[...f.querySelectorAll('.form-actions button')];
  const busy=(on,msg='')=>{buttons.forEach(b=>b.disabled=on);note.textContent=msg};
@@ -64,7 +81,7 @@ function showBeatForm(beat){
  f.onsubmit=async e=>{
   e.preventDefault();const status=e.submitter?.value||'live',text=k=>f[k].value.trim();
   if(status==='live'&&!song&&!beat?.audioUrl){note.textContent='Choose a song before you publish, or save it hidden.';return}
-  if(!text('title')||!text('genre')||!text('key')){note.textContent='Fill in title, genre and key.';return}
+  if(!text('title')||!text('genre')){note.textContent='Fill in title and genre.';return}
   stopClip();busy(true,song?'Cutting the clip…':'Saving…');
   let audioUrl=beat?.audioUrl||'',cover=beat?.cover||'',fresh='',done=false;
   try{

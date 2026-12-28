@@ -38,8 +38,9 @@ async function uploadMedia(file){
 
 
 /* Beats. Visitors only get the live ones; the Studio also gets drafts. */
-const toBeat=({audio_url,cover_url,created_at,...b})=>({...b,audioUrl:audio_url||'',cover:cover_url||'',created:created_at});
-const fromBeat=({audioUrl,cover,created,...b})=>({...b,audio_url:audioUrl||null,cover_url:cover||null});
+/* The database wants a key, so a beat without one is saved as '-'. */
+const toBeat=({audio_url,cover_url,created_at,...b})=>({...b,key:b.key==='-'?'':b.key,audioUrl:audio_url||'',cover:cover_url||'',created:created_at});
+const fromBeat=({audioUrl,cover,created,...b})=>({...b,key:b.key||'-',audio_url:audioUrl||null,cover_url:cover||null});
 async function loadBeats(){try{beats=(await cloudFetch('beats?select=*&status=eq.live&order=position,created_at.desc')).map(toBeat);save('beats-live',beats)}catch(e){console.warn('Beats not loaded',e);beats=load('beats-live',[])}}
 async function loadAllBeats(){beats=cloudOk(await (await cloud()).from('beats').select('*').order('position').order('created_at',{ascending:false})).map(toBeat)}
 async function addBeat(b){return toBeat(cloudOk(await (await cloud()).from('beats').insert(fromBeat(b)).select().single()))}

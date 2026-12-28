@@ -201,13 +201,10 @@ a.button,a.text-link{text-decoration:none}
 .announcement a{color:inherit;text-decoration:underline;display:inline-flex;align-items:center;gap:4px}
 .announcement a b{font-weight:500}
 /* small cover thumbnails in license modal and cart must not stretch */
-.license-thumb.cover-art,.cart-thumb.cover-art{position:relative;inset:auto;overflow:hidden;flex:none}
-.license-thumb.cover-art{width:78px;height:78px}
+.cart-thumb.cover-art{position:relative;inset:auto;overflow:hidden;flex:none}
 .cart-thumb.cover-art{width:62px;height:62px}
-.license-thumb.cover-art::before,.license-thumb.cover-art::after,.cart-thumb.cover-art::before,.cart-thumb.cover-art::after{font-size:7px;letter-spacing:0}
+.cart-thumb.cover-art::before,.cart-thumb.cover-art::after{font-size:7px;letter-spacing:0}
 /* contrast fixes on dark theme */
-.license-option:hover,.license-option.selected{background:rgba(65,105,255,.14);border-color:var(--acid)}
-.license-modal .eyebrow{margin-bottom:16px}
 .checkout-left{background:#16181d}
 .checkout-modal .checkout-left,.checkout-modal .checkout-left *{color:var(--ink)}
 .checkout-modal .checkout-left small{color:#9b9da5}
@@ -493,13 +490,12 @@ figure.added-block{max-width:none}.added-block img{display:block;width:100%;heig
 .admin-form .check-row{display:flex;align-items:center;gap:10px;min-height:44px}.admin-form .check-row input{width:20px;height:20px;min-height:0;margin:0;accent-color:#4169ff}
 #beat-note{min-height:1.4em;margin:14px 0;color:#dfe5ff;font-size:14px}
 @media(max-width:700px){.beat-row{flex-wrap:wrap}.beat-info{flex:1 1 180px}.beat-actions{width:100%}.beat-actions button{flex:1 1 auto}}
-/* ==== License window ==== */
-.license-modal .license-head h2,.license-modal .license-info b{font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;text-shadow:none;letter-spacing:0;overflow-wrap:anywhere}
-.license-modal .license-head h2{font-size:32px;line-height:1}.license-modal .license-info b{font-size:20px}.license-modal .license-info small{font-size:13px;line-height:1.45;color:#b0b2ba}.license-modal .license-head p{font-size:13px}.license-modal .license-price{font-size:14px;white-space:nowrap}
-.license-modal .license-actions small{font-size:13px;line-height:1.45;color:#b0b2ba}.license-modal .license-actions .button{white-space:nowrap;font-size:15px}
-.license-modal .license-option{padding:22px 20px}.license-modal .license-info b{font-size:26px}.license-modal .license-price{font-size:17px}.license-option input{accent-color:var(--acid);width:18px;height:18px}
-.license-modal .license-actions{gap:20px}.license-modal .license-actions .button{justify-content:center;min-height:54px;padding:0 28px;border-radius:999px;font:800 20px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
-@media(max-width:700px){.license-modal .license-option{padding:18px 14px}.license-modal .license-info b{font-size:23px}.license-modal .license-actions{flex-direction:column-reverse;align-items:stretch;text-align:center;gap:14px}}
+/* ==== Studio: what needs a fix ==== */
+.batch-fields label{align-content:start}.batch-fields select{width:100%;min-width:0}.field-error{display:block;color:#ffb4a8;font-size:13px;line-height:1.3}.field-error:empty{display:none}
+.admin-form .batch-fields [aria-invalid=true]{border-color:#ff8f7d;box-shadow:0 0 0 2px #ff8f7d59}.batch-list .batch-row{padding-left:12px;border-left:4px solid transparent}.batch-list .batch-row.needs-fix{border-left-color:#ff8f7d;background:linear-gradient(90deg,#ff8f7d14,#ff8f7d00 40%)}.batch-list .batch-row.is-ready{border-left-color:#4169ff}.batch-row.needs-fix .batch-state{color:#ffb4a8}
+.batch-meta{align-items:center}.admin-form .bpm-swap{min-height:44px;padding:0 14px}.bpm-swap[hidden]{display:none}
+#batch-fixes{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0;font-size:13px;color:#c5c6cb;align-items:center}#batch-fixes[hidden]{display:none}#batch-fixes .plain-button{min-height:44px;padding:8px 14px;border-color:#ff8f7d;color:#ffb4a8;text-align:left;white-space:normal;overflow-wrap:anywhere}#batch-fixes b{color:#fff;margin-right:6px}
+@media(max-width:700px){#batch-fixes{flex-wrap:nowrap;overflow-x:auto;margin-inline:-4px;padding:2px 4px}#batch-fixes li{flex:none}.admin-form #batch-fixes .plain-button{white-space:nowrap}}
 /* ==== Studio: many beats at once ==== */
 .drop-zone{display:grid;justify-items:center;gap:12px;margin:16px 0;padding:32px 20px;text-align:center;border:2px dashed #3a4052;border-radius:14px;background:#0e1016;color:#b0b2ba;font-size:14px;line-height:1.5}.drop-zone b{font:800 26px/1.05 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#f4f4f1}.drop-zone span{max-width:56ch}.drop-zone div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:4px}.drop-zone.is-over{border-color:#4169ff;background:#141b38}
 .batch-empty{color:#dfe5ff;font-size:14px}.batch-all{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr;gap:12px;align-items:end;margin:0;padding:0 0 18px;border:0;border-bottom:1px solid #2a2e39}.batch-all legend{padding:0 0 10px;font-size:14px;color:#f4f4f1}
@@ -540,10 +536,15 @@ html .hero h1{line-height:1.12;letter-spacing:.004em}
 @keyframes lang-open{from{clip-path:polygon(55% 0%,50% 11%,53.5% 19%,47% 33%,52% 42%,45.5% 57%,50% 66%,44% 83%,47.5% 100%,47.5% 100%,44% 83%,50% 66%,45.5% 57%,52% 42%,47% 33%,53.5% 19%,50% 11%,55% 0%)}to{clip-path:polygon(-7% 0%,-12% 11%,-8.5% 19%,-15% 33%,-10% 42%,-16.5% 57%,-12% 66%,-18% 83%,-14.5% 100%,109.5% 100%,106% 83%,112% 66%,107.5% 57%,114% 42%,109% 33%,115.5% 19%,112% 11%,117% 0%)}}
 @keyframes bolt-strike{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 @keyframes bolt-fade{to{opacity:0}}
-.track-card .track-sub{flex-wrap:wrap;row-gap:14px}.track-card .track-sub button{flex:1 0 100%;min-height:46px;padding:0 18px;border:1px solid #4169ff;border-radius:999px;background:#4169ff1f;color:#fff;font:800 18px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em;text-decoration:none;transition:background .25s}.track-card .track-sub button:hover,.track-card .track-sub button:focus-visible{background:#4169ff;color:#fff}
+/* ==== Two ways to buy, one rectangle ==== */
+.buy{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;border:1px solid #4169ff;border-radius:6px;overflow:hidden;background:#4169ff14}
+.buy-head{grid-column:1/-1;padding:9px 10px 8px;background:#4169ff;color:#fff;text-align:center;font:800 17px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em}
+.buy button{display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;min-height:78px;padding:10px 6px;border:0;background:none;color:#f4f4f1;transition:background .25s}.buy button+button{border-left:1px solid #4169ff}
+.buy button:hover{background:#4169ff4d}.buy button:focus-visible{outline:2px solid #fff;outline-offset:-4px}.buy button:active{background:#4169ff80}
+.buy b{font:800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}.buy-price{font:500 15px/1.2 var(--sans);white-space:nowrap}.buy small{font:400 13px/1.2 var(--sans);color:#b9bdca}
 /* ==== The beat flies to the cart as a ball of light ==== */
 .fly-dark{position:fixed;inset:0;z-index:119;pointer-events:none;background:#040509c7}
-.fly-cover.cover-art{position:fixed;inset:auto;margin:0;z-index:120;pointer-events:none;border-radius:50%;box-shadow:0 0 50px 6px #4169ff}
+.fly-cover,.fly-cover.cover-art{position:fixed;inset:auto;margin:0;z-index:120;pointer-events:none;border-radius:50%;box-shadow:0 0 50px 6px #4169ff}
 .fly-path{position:fixed;left:0;top:0;width:0;height:0;z-index:121;pointer-events:none;will-change:transform}.fly-path .fly-path{position:absolute}
 .fly-light,.fly-tail,.fly-halo{position:absolute;border-radius:50%}
 .fly-light{left:-50px;top:-50px;width:100px;height:100px;background:radial-gradient(circle,#fff 0 8%,#dfe7ff 13%,#7f9affb3 23%,#4169ff4d 42%,#4169ff00 70%)}
