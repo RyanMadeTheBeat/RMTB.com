@@ -37,6 +37,11 @@ function startEditing(d,fromLocal){
  bar.innerHTML=`<div class="edit-lang" role="group" aria-label="Language to edit"><button data-l="sv">Svenska</button><button data-l="en">English</button></div><span id="edit-state">Click a text or image</span><button data-e="bold"><b>B</b></button><button data-e="italic"><i>I</i></button><button data-e="link">Link</button><button data-e="text">+ Text</button><button data-e="image">+ Image</button><button data-e="layout">Image size</button><button data-e="remove">Remove</button><button data-e="reset">Reset page</button><a href="studio.html?panel=website">Close</a><button data-e="save" class="is-main">Save</button><input type="file" accept="image/*" hidden/>`;
  document.body.append(bar);const file=bar.querySelector('input'),state=bar.querySelector('#edit-state');if(fromLocal)state.textContent='Older changes, not saved';
  const touch=()=>{dirty=true;state.textContent='Not saved'};
+ /* The buy block looks the same on every beat, so one change shows on all of them. */
+ let licDirty=false;window.licenseDraft=structuredClone(siteData.licenses||{});
+ document.addEventListener('input',e=>{const el=e.target.closest?.('[data-lic]');if(!el)return;const k=el.dataset.lic,v=el.textContent.replace(/\s+/g,' ').trim().slice(0,80);licenseDraft[k]={...licenseDraft[k],[LANG]:v};document.querySelectorAll(`[data-lic="${k}"]`).forEach(x=>{if(x!==el)x.textContent=v});licDirty=true;touch()});
+ document.addEventListener('focusin',e=>{if(e.target.closest?.('[data-lic]')){select(null);state.textContent='Changes on every beat'}});
+ document.addEventListener('click',e=>{if(e.target.closest?.('.buy-price'))showToast('Prices are set in Studio, Beat library.')});
  const text=el=>{el.contentEditable='true';el.spellcheck=false};
  /* You edit a copy. The page's own text waits untouched, so each language can be put back when you switch. */
  const begin=()=>{
@@ -66,15 +71,15 @@ function startEditing(d,fromLocal){
   else if(img)state.textContent='Click the image again to replace it'},true);
  document.addEventListener('focusin',e=>{const el=target(e.target);if(el&&!e.target.closest('.edit-bar'))select(el)});
  document.addEventListener('input',e=>{if(target(e.target))touch()});
- document.addEventListener('paste',e=>{if(!target(e.target))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
- document.addEventListener('keydown',e=>{if(e.key==='Enter'&&target(e.target)){e.preventDefault();document.execCommand('insertLineBreak')}if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();saveAll()}});
+ document.addEventListener('paste',e=>{if(!target(e.target)&&!e.target.closest?.('[data-lic]'))return;e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))});
+ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest?.('[data-lic]')){e.preventDefault();e.target.blur()}else if(e.key==='Enter'&&target(e.target)){e.preventDefault();document.execCommand('insertLineBreak')}if((e.metaKey||e.ctrlKey)&&e.key==='s'){e.preventDefault();saveAll()}});
  addEventListener('beforeunload',e=>{if(dirty)e.preventDefault()});
  const needs=()=>{if(current)return true;showToast('Click a text or image on the page first.');return false};
  const insert=b=>{const el=place({...b,id:'b'+Date.now().toString(36)},current);if(b.type==='text'){text(el);el.focus()}select(el);el.scrollIntoView({block:'center',behavior:'smooth'});touch()};
  async function saveAll(){
   const button=bar.querySelector('[data-e=save]');button.disabled=true;state.textContent='Saving…';
   collect();
-  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast('Saved. Visitors see it now.')}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
+  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);if(licDirty){await saveSite('licenses',{...siteData.licenses,...licenseDraft});licDirty=false}draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast('Saved. Visitors see it now.')}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
  begin();
  bar.onclick=async e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){setLang(l);return}const c=e.target.closest('[data-e]')?.dataset.e;if(!c)return;

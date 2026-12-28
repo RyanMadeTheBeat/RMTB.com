@@ -33,7 +33,7 @@ for key, (out, active, title, desc) in PAGES.items():
     if active:
         t = t.replace(f'class="nav-link" href="{out}"', f'class="nav-link active" href="{out}" aria-current="page"')
     h = head.replace('{{TITLE}}', title).replace('{{DESC}}', desc).replace('{{BASE}}', BASE).replace('{{FILE}}', '' if out == 'index.html' else out)
-    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=5"></script>\n  <script src="beatadmin.js?v=4"></script>\n  <script src="beatbatch.js?v=2"></script>\n  <script src="studio.js?v=3"></script>\n  ', 'book': '<script src="book.js?v=5"></script>\n  <script src="edit.js?v=4"></script>\n  '}.get(key, '<script src="edit.js?v=4"></script>\n  '))
+    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=5"></script>\n  <script src="beatadmin.js?v=5"></script>\n  <script src="beatbatch.js?v=2"></script>\n  <script src="studio.js?v=3"></script>\n  ', 'book': '<script src="book.js?v=5"></script>\n  <script src="edit.js?v=5"></script>\n  '}.get(key, '<script src="edit.js?v=5"></script>\n  '))
     html = f'{h}<body data-page="{key}">\n{t}  <main>\n{page}  </main>\n{foot}'
     (ROOT / out).write_text(html, encoding='utf-8')
     print('wrote', out)

@@ -540,17 +540,19 @@ html .hero h1{line-height:1.12;letter-spacing:.004em}
 .buy{margin-top:16px;container-type:inline-size}
 .buy-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;color:#fff;font:800 18px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}.buy-head .i{width:18px;height:18px;color:#7f9aff}
 .buy-row{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-bottom:5px;border-radius:5px;background:linear-gradient(160deg,#232b47,#131828);box-shadow:0 5px 0 #1b2f8c,0 14px 26px #0008}
-.buy button{position:relative;display:grid;align-content:center;justify-items:start;gap:4px;min-width:0;min-height:104px;padding:14px 8px 13px 14px;border:0;border-radius:5px 0 0 5px;background:none;color:#fff;text-align:left;isolation:isolate}
-.buy button+button{padding-left:18px;border-radius:0 5px 5px 0}
-.buy button::before,.buy button::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit}
-.buy button+button::before,.buy button+button::after{left:-9px;clip-path:polygon(14px 0,4px 42%,15px 50%,3px 100%,100% 100%,100% 0)}
-.buy button+button::before{background:linear-gradient(160deg,#4d73ff,#2c4fe6)}
-.buy button::after{background:#fff;opacity:0;transition:opacity .25s}.buy button:hover::after{opacity:.09}.buy button:active::after{opacity:.18}
-.buy button:focus-visible{outline:3px solid #fff;outline-offset:2px;z-index:2}
-.buy b{font:800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#c3ceff}.buy button+button b{color:#fff}
-.buy-price{font:900 31px/1 'Barlow Condensed',sans-serif;white-space:nowrap}.buy small{margin-top:2px;font:500 13px/1.25 var(--sans);color:#c4c9d8}.buy button+button small{color:#fff}
+.buy .buy-half{position:relative;display:grid;align-content:center;justify-items:start;gap:4px;min-width:0;min-height:104px;padding:14px 8px 13px 14px;border:0;border-radius:5px 0 0 5px;background:none;color:#fff;text-align:left;isolation:isolate}
+.buy .buy-half+.buy-half{padding-left:18px;border-radius:0 5px 5px 0}
+.buy .buy-half::before,.buy .buy-half::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit}
+.buy .buy-half+.buy-half::before,.buy .buy-half+.buy-half::after{left:-9px;clip-path:polygon(14px 0,4px 42%,15px 50%,3px 100%,100% 100%,100% 0)}
+.buy .buy-half+.buy-half::before{background:linear-gradient(160deg,#4d73ff,#2c4fe6)}
+.buy .buy-half::after{background:#fff;opacity:0;transition:opacity .25s}.buy .buy-half:hover::after{opacity:.09}.buy .buy-half:active::after{opacity:.18}
+.buy .buy-half:focus-visible{outline:3px solid #fff;outline-offset:2px;z-index:2}
+.buy b{font:800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#c3ceff}.buy .buy-half+.buy-half b{color:#fff}
+.buy b,.buy small{overflow-wrap:anywhere;max-width:100%}.buy-price{font:900 31px/1 'Barlow Condensed',sans-serif;white-space:nowrap}.buy small{margin-top:2px;font:500 13px/1.25 var(--sans);color:#c4c9d8}.buy .buy-half+.buy-half small{color:#fff}
 .buy-bolt{position:absolute;left:calc(50% - 9px);top:0;width:18px;height:100%;pointer-events:none;overflow:visible}.buy-bolt path{fill:none;stroke:#e6ecff;stroke-width:2;stroke-linejoin:bevel;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 5px #7f9aff)}
-@container(max-width:270px){.buy button{padding:12px 4px 11px 10px}.buy button+button{padding-left:14px}.buy b{font-size:16px}.buy-price{font-size:23px}.buy-head{font-size:16px}}
+@container(max-width:270px){.buy .buy-half{padding:12px 4px 11px 10px}.buy .buy-half+.buy-half{padding-left:14px}.buy b{font-size:16px}.buy-price{font-size:23px}.buy-head{font-size:16px}}
+.buy [data-lic]{cursor:text;outline:1px dashed #ffffff8c;outline-offset:3px;min-width:2ch;min-height:1em}.buy [data-lic]:hover{outline-color:#fff}.buy [data-lic]:focus{outline:2px solid #fff}
+.exclusive-price{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0;padding:18px 20px}.exclusive-price label{flex:0 1 240px}.exclusive-price p{flex:1 1 260px;margin:0;font-size:14px;line-height:1.5;color:#b0b2ba}
 /* ==== The beat flies to the cart as a falling star ==== */
 .fly-dark{position:fixed;inset:0;z-index:119;pointer-events:none;background:#040509b8}
 .fly-path,.fly-spark,.fly-land{position:fixed;left:0;top:0;z-index:121;pointer-events:none}.fly-path{width:0;height:0;will-change:transform}
