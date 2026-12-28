@@ -525,6 +525,7 @@ html .hero h1{line-height:1.12;letter-spacing:.004em}
 .lang-glow{z-index:89;view-transition-name:lang-glow;background:radial-gradient(ellipse 60% 75% at 50% 40%,#4169ff66,#4169ff24 50%,#4169ff00 85%)}
 .lang-light svg{display:block;width:100%;height:100%;overflow:visible}.lang-light path{fill:none;stroke-linejoin:bevel;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .b-glow path{stroke:#4169ff;stroke-opacity:.045;stroke-linejoin:round;stroke-width:104}.b-glow path:nth-child(2){stroke-width:84}.b-glow path:nth-child(3){stroke-width:66}.b-glow path:nth-child(4){stroke-width:50}.b-glow path:nth-child(5){stroke-width:36}.b-glow path:nth-child(6){stroke-width:25}.b-halo path{stroke:#5c80ff;stroke-opacity:.6;stroke-width:16}.b-halo .twig{stroke-opacity:.35;stroke-width:8}.b-core path{stroke:#dfe7ff;stroke-width:5}.b-core .twig{stroke:#c9d5ff;stroke-width:2}
+.lang-light.is-simple{animation:none;view-transition-name:none}
 @keyframes light-out{0%,86%{opacity:1}90%,100%{opacity:0}}
 ::view-transition{pointer-events:none}
 html.lang-strike::view-transition-old(root),html.lang-strike::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -554,7 +555,7 @@ html.lang-strike::view-transition-new(root){animation:lang-open .72s cubic-bezie
 .buy [data-lic]{cursor:text;outline:1px dashed #ffffff8c;outline-offset:3px;min-width:2ch;min-height:1em}.buy [data-lic]:hover{outline-color:#fff}.buy [data-lic]:focus{outline:2px solid #fff}
 .exclusive-price{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0;padding:18px 20px}.exclusive-price label{flex:0 1 240px}.exclusive-price p{flex:1 1 260px;margin:0;font-size:14px;line-height:1.5;color:#b0b2ba}
 /* ==== The beat flies to the cart as a falling star ==== */
-.fly-shade{position:fixed;inset:0;z-index:28;pointer-events:none;background:#040509a6;opacity:0;transition:opacity .35s ease-out}.fly-shade.is-on{opacity:1;transition-duration:.12s}
+.fly-shade{position:fixed;inset:0;z-index:28;pointer-events:none;background:#040509a6;opacity:0;transition:opacity .35s ease-out}.fly-shade.is-on{opacity:1;transition-duration:.12s}@media(max-width:700px),(pointer:coarse){.fly-shade{display:none}}
 .fly-path,.fly-spark{position:fixed;left:0;top:0;z-index:121;pointer-events:none}.fly-path{width:0;height:0;will-change:transform}
 .fly-light,.fly-tail,.fly-halo{position:absolute}
 .fly-light{left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,#fff 0 7%,#dfe7ff 12%,#7f9affa6 24%,#4169ff40 44%,#4169ff00 70%)}
