@@ -536,18 +536,27 @@ html .hero h1{line-height:1.12;letter-spacing:.004em}
 @keyframes lang-open{from{clip-path:polygon(55% 0%,50% 11%,53.5% 19%,47% 33%,52% 42%,45.5% 57%,50% 66%,44% 83%,47.5% 100%,47.5% 100%,44% 83%,50% 66%,45.5% 57%,52% 42%,47% 33%,53.5% 19%,50% 11%,55% 0%)}to{clip-path:polygon(-7% 0%,-12% 11%,-8.5% 19%,-15% 33%,-10% 42%,-16.5% 57%,-12% 66%,-18% 83%,-14.5% 100%,109.5% 100%,106% 83%,112% 66%,107.5% 57%,114% 42%,109% 33%,115.5% 19%,112% 11%,117% 0%)}}
 @keyframes bolt-strike{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 @keyframes bolt-fade{to{opacity:0}}
-/* ==== Two ways to buy, one rectangle ==== */
-.buy{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;border:1px solid #4169ff;border-radius:6px;overflow:hidden;background:#4169ff14}
-.buy-head{grid-column:1/-1;padding:9px 10px 8px;background:#4169ff;color:#fff;text-align:center;font:800 17px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em}
-.buy button{display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;min-height:78px;padding:10px 6px;border:0;background:none;color:#f4f4f1;transition:background .25s}.buy button+button{border-left:1px solid #4169ff}
-.buy button:hover{background:#4169ff4d}.buy button:focus-visible{outline:2px solid #fff;outline-offset:-4px}.buy button:active{background:#4169ff80}
-.buy b{font:800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}.buy-price{font:500 15px/1.2 var(--sans);white-space:nowrap}.buy small{font:400 13px/1.2 var(--sans);color:#b9bdca}
-/* ==== The beat flies to the cart as a ball of light ==== */
-.fly-dark{position:fixed;inset:0;z-index:119;pointer-events:none;background:#040509c7}
-.fly-cover,.fly-cover.cover-art{position:fixed;inset:auto;margin:0;z-index:120;pointer-events:none;border-radius:50%;box-shadow:0 0 50px 6px #4169ff}
-.fly-path{position:fixed;left:0;top:0;width:0;height:0;z-index:121;pointer-events:none;will-change:transform}.fly-path .fly-path{position:absolute}
-.fly-light,.fly-tail,.fly-halo{position:absolute;border-radius:50%}
-.fly-light{left:-50px;top:-50px;width:100px;height:100px;background:radial-gradient(circle,#fff 0 8%,#dfe7ff 13%,#7f9affb3 23%,#4169ff4d 42%,#4169ff00 70%)}
-.fly-tail{left:-22px;top:-22px;width:44px;height:44px;background:radial-gradient(circle,#a9bcff,#5c80ff99 30%,#4169ff00 70%)}
-.fly-halo{left:-260px;top:-260px;width:520px;height:520px;background:radial-gradient(circle,#4169ff4d,#4169ff21 35%,#4169ff00 70%)}
-.fly-land{position:fixed;left:-150px;top:-150px;width:300px;height:300px;z-index:121;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#a9bcff80,#5c80ff66 16%,#4169ff4d 32%,#4169ff00 68%)}
+/* ==== Two ways to buy: one block split by a bolt ==== */
+.buy{margin-top:16px;container-type:inline-size}
+.buy-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;color:#fff;font:800 18px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}.buy-head .i{width:18px;height:18px;color:#7f9aff}
+.buy-row{position:relative;display:grid;grid-template-columns:1fr 1fr;margin-bottom:5px;border-radius:5px;background:linear-gradient(160deg,#232b47,#131828);box-shadow:0 5px 0 #1b2f8c,0 14px 26px #0008}
+.buy button{position:relative;display:grid;align-content:center;justify-items:start;gap:4px;min-width:0;min-height:104px;padding:14px 8px 13px 14px;border:0;border-radius:5px 0 0 5px;background:none;color:#fff;text-align:left;isolation:isolate}
+.buy button+button{padding-left:18px;border-radius:0 5px 5px 0}
+.buy button::before,.buy button::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit}
+.buy button+button::before,.buy button+button::after{left:-9px;clip-path:polygon(14px 0,4px 42%,15px 50%,3px 100%,100% 100%,100% 0)}
+.buy button+button::before{background:linear-gradient(160deg,#4d73ff,#2c4fe6)}
+.buy button::after{background:#fff;opacity:0;transition:opacity .25s}.buy button:hover::after{opacity:.09}.buy button:active::after{opacity:.18}
+.buy button:focus-visible{outline:3px solid #fff;outline-offset:2px;z-index:2}
+.buy b{font:800 19px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#c3ceff}.buy button+button b{color:#fff}
+.buy-price{font:900 31px/1 'Barlow Condensed',sans-serif;white-space:nowrap}.buy small{margin-top:2px;font:500 13px/1.25 var(--sans);color:#c4c9d8}.buy button+button small{color:#fff}
+.buy-bolt{position:absolute;left:calc(50% - 9px);top:0;width:18px;height:100%;pointer-events:none;overflow:visible}.buy-bolt path{fill:none;stroke:#e6ecff;stroke-width:2;stroke-linejoin:bevel;vector-effect:non-scaling-stroke;filter:drop-shadow(0 0 5px #7f9aff)}
+@container(max-width:270px){.buy button{padding:12px 4px 11px 10px}.buy button+button{padding-left:14px}.buy b{font-size:16px}.buy-price{font-size:23px}.buy-head{font-size:16px}}
+/* ==== The beat flies to the cart as a falling star ==== */
+.fly-dark{position:fixed;inset:0;z-index:119;pointer-events:none;background:#040509b8}
+.fly-path,.fly-spark,.fly-land{position:fixed;left:0;top:0;z-index:121;pointer-events:none}.fly-path{width:0;height:0;will-change:transform}
+.fly-light,.fly-tail,.fly-halo{position:absolute}
+.fly-light{left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,#fff 0 7%,#dfe7ff 12%,#7f9affa6 24%,#4169ff40 44%,#4169ff00 70%)}
+.fly-tail{top:-7px;height:14px;transform-origin:100% 50%;clip-path:polygon(0 50%,100% 0,100% 100%);background:linear-gradient(90deg,#4169ff00,#4169ff66 35%,#8ea6ff 75%,#fff)}
+.fly-halo{left:-190px;top:-190px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,#4169ff40,#4169ff1a 38%,#4169ff00 70%)}
+.fly-spark{left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle,#fff 0 18%,#9db3ff 35%,#4169ff00 70%)}
+.fly-land{left:-150px;top:-150px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#a9bcff80,#5c80ff66 16%,#4169ff4d 32%,#4169ff00 68%)}

@@ -54,38 +54,41 @@ async function renderJournal(){
  for(const [host,list] of [[$('#home-journal'),live.slice(0,3)],[$('#journal-grid'),live]])if(host){host.innerHTML=(await Promise.all(list.map(card))).join('');await hydrateMedia(host)}
 }
 function renderCart(){const count=cart.length;$('#cart-count').textContent=count;$('#drawer-count').textContent=`(${count})`;$('#cart-empty').style.display=count?'none':'grid';$('#cart-summary').style.display=count?'block':'none';$('#cart-items').innerHTML=cart.map((item,i)=>{const b=beats.find(x=>x.id===item.beatId)||item.beat;return `<div class="cart-row"><div ${coverAttrs(b,'cart-thumb')}></div><div class="cart-row-main"><b>${escapeHtml(b.title)}</b><small>${tr(item.license)}${FILES[item.license]?' · '+FILES[item.license]:''}</small><div class="cart-row-bottom"><span>${fmt(item.price)}</span><button data-remove="${i}">${tr('Remove')}</button></div></div></div>`}).join('');const total=cart.reduce((sum,item)=>sum+item.price,0);$('#cart-subtotal').textContent=fmt(total)}
-/* The page goes dark, the cover becomes a ball of light that hovers, flies to the cart and lights it up. Only transform and opacity move. */
-async function flyToCart(cover){
- if(!cover?.animate||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const from=cover.getBoundingClientRect(),to=$('.cart-trigger').getBoundingClientRect(),x0=from.left+from.width/2,y0=from.top+from.height/2,x1=to.left+Math.min(to.width/2,14),y1=Math.max(26,to.top+to.height/2),dip=Math.min(90,innerHeight*.1),start=60,time=1080,end=start+time,all=[];
+/* A falling star: it shoots from the pointer to the cart in a straight line and drops a few sparks. Only transform and opacity move. */
+async function flyToCart(from){
+ if(!from||!document.body.animate||document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const to=$('.cart-trigger').getBoundingClientRect(),x0=from.x,y0=from.y,x1=to.left+Math.min(to.width/2,14),y1=Math.max(26,to.top+to.height/2),dx=x1-x0,dy=y1-y0,way=Math.hypot(dx,dy),turn=Math.atan2(dy,dx),start=20,time=Math.round(Math.min(620,Math.max(400,280+way*.3))),end=start+time,all=[];
  const add=(cls,parent)=>{const e=document.createElement('div');e.className=cls;e.setAttribute('aria-hidden','true');(parent||document.body).append(e);if(!parent)all.push(e);return e};
- add('fly-dark').animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.68},{opacity:0}],{duration:end+650,easing:'linear',fill:'both'});
- const ghost=cover.cloneNode(true);ghost.classList.add('fly-cover');ghost.style.cssText+=`;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px`;document.body.append(ghost);all.push(ghost);
- ghost.animate([{transform:'none',opacity:1},{transform:'scale(.1)',opacity:0}],{duration:260,easing:'cubic-bezier(.4,0,.8,.5)',fill:'both'});
- const fly=(cls,delay,size,glow)=>{
-  const path=add('fly-path'),rise=add('fly-path',path),ball=add(cls,rise),opt={duration:time,delay,fill:'both'};
-  // Hover first, then away to the cart in one long curve
-  path.animate([{transform:`translate(${x0}px,${y0}px)`,easing:'ease-in-out'},{transform:`translate(${x0}px,${y0-16}px)`,offset:.13,easing:'cubic-bezier(.42,0,.35,1)'},{transform:`translate(${x1}px,${y1}px)`}],opt);
-  rise.animate([{transform:'none',offset:0},{transform:'none',offset:.13,easing:'cubic-bezier(.35,0,.65,1)'},{transform:`translateY(${dip}px)`,offset:.46,easing:'cubic-bezier(.35,0,.65,1)'},{transform:'none'}],opt);
-  ball.animate([{transform:'scale(.1)',opacity:0},{transform:`scale(${size*1.15})`,opacity:glow,offset:.1},{transform:`scale(${size})`,opacity:glow,offset:.24},{transform:`scale(${size*.8})`,opacity:glow,offset:.9},{transform:'scale(.35)',opacity:0}],opt);
- };
- fly('fly-halo',start,1,1);
- for(let i=22;i>0;i--)fly('fly-tail',start+i*9,1-i*.036,.34-i*.012);
- fly('fly-light',start,1,1);
- add('fly-land').animate([{transform:`translate(${x1}px,${y1}px) scale(.2)`,opacity:0},{transform:`translate(${x1}px,${y1}px) scale(1)`,opacity:1,offset:.3},{transform:`translate(${x1}px,${y1}px) scale(1.25)`,opacity:0}],{duration:1100,delay:end-130,easing:'ease-out',fill:'both'});
- setTimeout(()=>all.forEach(e=>e.remove()),end+1100);
+ const speed='cubic-bezier(.5,.05,.55,.95)',opt={duration:time,delay:start,fill:'both'};
+ add('fly-dark').animate([{opacity:0},{opacity:1,offset:.14},{opacity:1,offset:.55},{opacity:0}],{duration:end+520,fill:'both'});
+ const path=add('fly-path');path.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${x1}px,${y1}px)`}],{...opt,easing:speed});
+ const fade=[{opacity:.5},{opacity:1,offset:.08},{opacity:1,offset:.9},{opacity:0}];
+ add('fly-halo',path).animate(fade,opt);
+ const tail=add('fly-tail',path),length=Math.min(460,way*.7);tail.style.width=length+'px';tail.style.left=-length+'px';
+ tail.animate([{transform:`rotate(${turn}rad) scaleX(0)`,opacity:.6},{transform:`rotate(${turn}rad) scaleX(1)`,opacity:1,offset:.5},{transform:`rotate(${turn}rad) scaleX(.75)`,opacity:1,offset:.85},{transform:`rotate(${turn}rad) scaleX(.1)`,opacity:0}],opt);
+ add('fly-light',path).animate(fade,opt);
+ // Sparks come loose along the way, drift down and go out
+ for(let k=1;k<=12;k++){
+  const at=k/13,side=(k%2?1:-1)*(3+k*5%9),x=x0+dx*at-Math.sin(turn)*side,y=y0+dy*at+Math.cos(turn)*side,size=.5+(k*7%5)*.14;
+  add('fly-spark').animate([{transform:`translate(${x}px,${y}px) scale(${size})`,opacity:0},{transform:`translate(${x+dx/way*8}px,${y+4}px) scale(${size})`,opacity:.95,offset:.15},{transform:`translate(${x+dx/way*22}px,${y+30+k*11%26}px) scale(.1)`,opacity:0}],{duration:560+k*37%180,delay:start+time*(.14+at*.72),easing:'ease-out',fill:'both'});
+ }
+ add('fly-land').animate([{transform:`translate(${x1}px,${y1}px) scale(.15)`,opacity:0},{transform:`translate(${x1}px,${y1}px) scale(1)`,opacity:1,offset:.25},{transform:`translate(${x1}px,${y1}px) scale(1.2)`,opacity:0}],{duration:800,delay:end-60,easing:'ease-out',fill:'both'});
+ setTimeout(()=>all.forEach(e=>e.remove()),end+900);
  await new Promise(r=>setTimeout(r,end));renderCart();
- await new Promise(r=>setTimeout(r,380));
+ await new Promise(r=>setTimeout(r,320));
 }
-const licensesFor=b=>[{name:'Commercial',price:b.price,short:'WAV + MP3'},{name:'Exclusive',price:b.price+2750,short:'Yours alone'}];
+const licensesFor=b=>[{name:'Commercial',price:b.price,short:'WAV + MP3'},{name:'Exclusive',price:b.price+2750,short:'Stems · yours alone'}];
 const FILES={Commercial:'WAV + MP3',Exclusive:'WAV + MP3 + stems'};
 /* One rectangle, two halves: a press puts the beat straight in the cart. */
-const buyMarkup=b=>`<div class="buy" role="group" aria-label="${escapeHtml(tr('Add to cart')+': '+b.title)}"><span class="buy-head" aria-hidden="true">${tr('Add to cart')}</span>${licensesFor(b).map((l,i)=>`<button data-buy="${b.id}" data-kind="${i}" aria-label="${escapeHtml(`${tr('Add to cart')}: ${b.title}, ${tr(l.name)}, ${fmt(l.price)}`)}"><b>${tr(l.name)}</b><span class="buy-price">${fmt(l.price)}</span><small>${tr(l.short)}</small></button>`).join('')}</div>`;
+const CART_ICON='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 4H5l2.4 11.2h11.2L21 7.5H6"/></svg>';
+const buyMarkup=b=>`<div class="buy" role="group" aria-label="${escapeHtml(tr('Add to cart')+': '+b.title)}"><span class="buy-head" aria-hidden="true">${CART_ICON}${tr('Add to cart')}</span><div class="buy-row">${licensesFor(b).map((l,i)=>`<button data-buy="${b.id}" data-kind="${i}" aria-label="${escapeHtml(`${tr('Add to cart')}: ${b.title}, ${tr(l.name)}, ${fmt(l.price)}`)}"><b>${tr(l.name)}</b><span class="buy-price">${fmt(l.price)}</span><small>${tr(l.short)}</small></button>`).join('')}<svg class="buy-bolt" viewBox="0 0 18 100" preserveAspectRatio="none" aria-hidden="true"><path d="M14 0 4 42 15 50 3 100"/></svg></div></div>`;
 let flight=null;
-function addToCart(id,kind,cover){
+/* Where the press happened. A key press has no place, so the middle of the button is used. */
+const pressPoint=(e,button)=>{const r=button.getBoundingClientRect();return e.detail&&(e.clientX||e.clientY)?{x:e.clientX,y:e.clientY}:{x:r.left+r.width/2,y:r.top+r.height/2}};
+function addToCart(id,kind,from){
  const b=beats.find(x=>x.id===id);if(!b)return;const l=licensesFor(b)[kind];
  cart=cart.filter(c=>c.beatId!==b.id);cart.push({beatId:b.id,beat:b,license:l.name,price:l.price});save('cart',cart);
- flight??=flyToCart(cover).finally(()=>{flight=null;renderCart();$('#cart-drawer').classList.add('open')})
+ flight??=flyToCart(from).finally(()=>{flight=null;renderCart();$('#cart-drawer').classList.add('open')})
 }
 const ICON_PLAY=`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>`,ICON_PAUSE=`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/></svg>`;
 /* ---- Player: one audio element, moves on to the next beat by itself ---- */
@@ -97,7 +100,7 @@ function fmtTime(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+S
 function setPlaying(on){setToggle(on);$('#player-bar').classList.toggle('is-playing',on);$$('.cover-play').forEach(x=>{const mine=on&&x.dataset.play===nowPlaying?.id;x.classList.toggle('is-playing',mine);x.innerHTML=mine?ICON_PAUSE:ICON_PLAY})}
 function showTrack(b){
  $('#player-title').textContent=b.title;$('#player-artist').textContent=[tr(b.genre),b.bpm&&b.bpm+' BPM',b.key].filter(Boolean).join(' · ');
- const add=$('#player-add');add.textContent=`+ ${fmt(b.price)}`;add.setAttribute('aria-label',`${tr('Add to cart')}: ${b.title}, ${tr('Commercial')}, ${fmt(b.price)}`);add.onclick=()=>addToCart(b.id,0,$('#player-cover'));
+ const add=$('#player-add');add.textContent=`+ ${fmt(b.price)}`;add.setAttribute('aria-label',`${tr('Add to cart')}: ${b.title}, ${tr('Commercial')}, ${fmt(b.price)}`);add.onclick=e=>addToCart(b.id,0,pressPoint(e,add));
  const many=queue().length>1;$('#player-prev').hidden=$('#player-next').hidden=!many;
 }
 function openPlayer(id){
@@ -153,7 +156,7 @@ function wirePostAdmin(){
 }
 function exportOrders(){const rows=[['Order ID','Date','Email','Payment','Status','Amount SEK','VAT status','VAT rate','Licenses'],...orders.map(o=>[o.id,new Date(o.date).toISOString(),o.email,o.method,o.status,o.total,o.taxMode,o.vatRate,o.items.map(i=>`${i.title} (${i.license})`).join('; ')] )],csv=rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(';')).join('\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ryan-made-the-beat-orders.csv';a.click();URL.revokeObjectURL(a.href)}
 function applySettings(){const lines=String(settings.headline).trim().split(/(?<=[.,])\s+/);if($('#home-view h1'))$('#home-view h1').innerHTML=lines.map(l=>`<span>${escapeHtml(tr(l.replace(/[.,]$/,'')))}${/[.,]$/.test(l)?`<i>${l.slice(-1)}</i>`:''}</span>`).join('');if($('.hero-lede'))$('.hero-lede').textContent=tr(settings.heroCopy);document.documentElement.style.setProperty('--acid',settings.accent);window.applyEdits?.()}
-function bindEvents(){document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){openPlayer(play.dataset.play)}const buy=e.target.closest('[data-buy]');if(buy)addToCart(buy.dataset.buy,Number(buy.dataset.kind),buy.closest('.track-card').querySelector('.cover-art'));const remove=e.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);save('cart',cart);renderCart()}});$('.search-toggle').onclick=focusSearch;$('.cart-trigger').onclick=()=>$('#cart-drawer').classList.add('open');$('.close-drawer').onclick=()=>$('#cart-drawer').classList.remove('open');$('#cart-drawer').onclick=e=>{if(e.target.id==='cart-drawer')e.currentTarget.classList.remove('open')};$('.modal-close').onclick=()=>$('#checkout-modal').classList.remove('open');$('#checkout-start').onclick=openCheckout;$('#checkout-form').onsubmit=finishDemoPayment;bindPlayer();if($('#beat-search'))$('#beat-search').oninput=applyBeatFilters;if($('#sort-beats'))$('#sort-beats').onchange=applyBeatFilters;if($('#genre-filters'))$('#genre-filters').onclick=e=>{const b=e.target.closest('[data-genre]');if(!b)return;$$('.filter-pill').forEach(x=>x.classList.toggle('active',x===b));applyBeatFilters()};$$('[data-panel]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.panel));$('.mobile-menu').onclick=()=>{const nav=$('.main-nav'),open=nav.classList.toggle('open');$('.mobile-menu').setAttribute('aria-expanded',String(open));$('.mobile-menu').setAttribute('aria-label',tr(open?'Close menu':'Open menu'))};if($('#newsletter-form'))$('#newsletter-form').onsubmit=e=>{e.preventDefault();showToast(tr('Email signup is a demo. Connect an email service before launch.'));e.target.reset()};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();focusSearch()}if(e.key==='Escape'){$$('.drawer-overlay,.modal-overlay').forEach(x=>x.classList.remove('open'));$('.main-nav').classList.remove('open');$('.mobile-menu')?.setAttribute('aria-expanded','false')}})}
+function bindEvents(){document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){openPlayer(play.dataset.play)}const buy=e.target.closest('[data-buy]');if(buy)addToCart(buy.dataset.buy,Number(buy.dataset.kind),pressPoint(e,buy));const remove=e.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);save('cart',cart);renderCart()}});$('.search-toggle').onclick=focusSearch;$('.cart-trigger').onclick=()=>$('#cart-drawer').classList.add('open');$('.close-drawer').onclick=()=>$('#cart-drawer').classList.remove('open');$('#cart-drawer').onclick=e=>{if(e.target.id==='cart-drawer')e.currentTarget.classList.remove('open')};$('.modal-close').onclick=()=>$('#checkout-modal').classList.remove('open');$('#checkout-start').onclick=openCheckout;$('#checkout-form').onsubmit=finishDemoPayment;bindPlayer();if($('#beat-search'))$('#beat-search').oninput=applyBeatFilters;if($('#sort-beats'))$('#sort-beats').onchange=applyBeatFilters;if($('#genre-filters'))$('#genre-filters').onclick=e=>{const b=e.target.closest('[data-genre]');if(!b)return;$$('.filter-pill').forEach(x=>x.classList.toggle('active',x===b));applyBeatFilters()};$$('[data-panel]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.panel));$('.mobile-menu').onclick=()=>{const nav=$('.main-nav'),open=nav.classList.toggle('open');$('.mobile-menu').setAttribute('aria-expanded',String(open));$('.mobile-menu').setAttribute('aria-label',tr(open?'Close menu':'Open menu'))};if($('#newsletter-form'))$('#newsletter-form').onsubmit=e=>{e.preventDefault();showToast(tr('Email signup is a demo. Connect an email service before launch.'));e.target.reset()};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();focusSearch()}if(e.key==='Escape'){$$('.drawer-overlay,.modal-overlay').forEach(x=>x.classList.remove('open'));$('.main-nav').classList.remove('open');$('.mobile-menu')?.setAttribute('aria-expanded','false')}})}
 /* Redraw script-made content in the new language; the music and forms are left alone. */
 document.addEventListener('langchange',()=>{renderBeats();renderJournal();renderCart();applySettings();setPlaying(isToggleOn());if(nowPlaying)showTrack(nowPlaying);$('.mobile-menu').setAttribute('aria-label',tr($('.main-nav').classList.contains('open')?'Close menu':'Open menu'))});
 async function init(){migrateLegacyCopy();steadyLayout();await Promise.all([loadBeats(),loadSite(),loadPosts()]);if(siteData.settings)settings={...settings,...siteData.settings};renderBeats();renderJournal();renderCart();applySettings();bindEvents();document.fonts.ready.then(steadyLayout);const params=new URLSearchParams(location.search);if($('#admin-view'))startStudio(params.get('panel')||'overview');if(params.get('focus')==='search')setTimeout(()=>$('#beat-search')?.focus(),50)}
