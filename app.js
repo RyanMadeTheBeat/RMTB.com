@@ -63,7 +63,7 @@ function showTrack(b){
  const add=$('#player-add');add.textContent=`+ ${fmt(b.price)}`;add.setAttribute('aria-label',`${tr('Choose license +').replace(' +','')}: ${b.title}, ${fmt(b.price)}`);add.onclick=()=>openLicense(b.id);
  const many=queue().length>1;$('#player-prev').hidden=$('#player-next').hidden=!many;
 }
-async function trackCover(b){const key=siteData.covers?.[b.id];return key&&await getPostMediaUrl(key).catch(()=>'')||'assets/covers/default-cover.jpg'}
+async function trackCover(b){const key=siteData.covers?.[b.id];return key&&await getPostMediaUrl(key).catch(()=>'')||'assets/covers/default-cover.jpg?v=2'}
 function openPlayer(id){
  const b=beats.find(x=>x.id===id);if(!b?.audioUrl)return;
  if(nowPlaying?.id===id){togglePreview();return}
