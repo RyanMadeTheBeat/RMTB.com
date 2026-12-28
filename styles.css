@@ -211,3 +211,24 @@ a.button,a.text-link{text-decoration:none}
 .checkout-left{background:#16181d}
 .checkout-modal .checkout-left,.checkout-modal .checkout-left *{color:var(--ink)}
 .checkout-modal .checkout-left small{color:#9b9da5}
+
+/* ---- Personal type: self-hosted condensed headlines + hand-made wordmark ---- */
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-style:normal;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:900;font-style:normal;font-display:swap;src:url(assets/fonts/barlow-condensed-latin-900-normal.woff2) format('woff2')}
+@font-face{font-family:'Bagel Fat One';font-weight:400;font-style:normal;font-display:swap;src:url(assets/fonts/bagel-fat-one-latin-400-normal.woff2) format('woff2')}
+:is(.hero h1,.page-intro h1,.about-hero h1,.section h2,.about-body h2,.manifesto p,.newsletter h2){font-family:'Barlow Condensed',sans-serif;font-weight:800;text-transform:uppercase;letter-spacing:-.005em;text-shadow:none}
+body :is(.hero h1,.page-intro h1,.about-hero h1,.section h2,.about-body h2,.manifesto p,.newsletter h2) em{font-family:'Barlow Condensed',sans-serif;font-style:normal;font-weight:inherit;text-transform:uppercase;letter-spacing:inherit;color:var(--acid)}
+.hero h1{font-weight:900;line-height:.86;letter-spacing:-.01em}
+.page-intro h1,.about-hero h1{font-weight:900;line-height:.86}
+.section h2,.newsletter h2,.about-body h2{line-height:.92}
+.section h2 em:after,.newsletter h2 em:after,.about-body h2 em:after{content:none}
+.brand-name{font-family:'Bagel Fat One','Barlow Condensed',sans-serif;font-weight:400;font-size:19px;letter-spacing:.005em;line-height:1;text-transform:none;white-space:nowrap}
+.brand-name .brand-ryan,.brand-name .brand-line{font-family:inherit;font-weight:400;font-size:inherit;letter-spacing:inherit}
+.brand-name small{font:500 8px var(--mono);letter-spacing:.14em;margin-top:6px;display:block}
+.admin-sidebar .brand-name{font-size:17px}
+@media(max-width:700px){.brand-name{font-size:15px}.brand-name small{font-size:7px}}
+.footer-cta em,.footer em{font-family:'Barlow Condensed',sans-serif;font-style:normal;color:var(--acid)}
+@media(max-width:430px){.brand-name{font-size:12px}.brand-name small{font-size:6px;letter-spacing:.1em}.wordmark{gap:6px}}
+@media(max-width:430px){.brand-name{font-size:10.5px}.mark img{height:24px;width:auto}}
+@media(max-width:430px){.topbar a[href="studio.html"]{display:none}}
