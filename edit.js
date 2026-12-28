@@ -17,11 +17,19 @@ function place(b,anchor){const el=document.createElement(b.type==='image'?'figur
  if(b.type==='image'){const i=document.createElement('img');i.alt=b.alt||'';i.dataset.media=b.media;el.append(i);getPostMediaUrl(b.media).then(u=>{if(u)i.src=u})}else el.innerHTML=clean(b.html[LANG]??Object.values(b.html)[0]);
  const at=anchor?.closest('a')||anchor;if(at)at.after(el);else document.querySelector('main>section')?.append(el);return el}
 let started=false;
+/* Swaps an edited text in and out in place, so changing language never reloads the page. */
+const swapped=new Map();
+function swapText(el,html){
+ const old=swapped.get(el);
+ if(old&&el.firstChild===old.first){el.replaceChildren(...old.nodes);const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);while(w.nextNode())trNode(w.currentNode)}
+ swapped.delete(el);if(html==null)return;
+ const nodes=[...el.childNodes];el.innerHTML=clean(html);if(!el.firstChild)el.append('');swapped.set(el,{nodes,first:el.firstChild})
+}
 window.applyEdits=async()=>{const d=read();document.querySelectorAll('.added-block').forEach(x=>x.remove());
- for(const [k,e] of Object.entries(d.items)){const el=nodes.get(k);if(!el)continue;if(e.hidden)el.classList.add('edit-hidden');if(e.html?.[LANG]!=null&&el.tagName!=='IMG')el.innerHTML=clean(e.html[LANG]);if(e.media)getPostMediaUrl(e.media).then(u=>{if(u)el.src=u})}
+ for(const [k,e] of Object.entries(d.items)){const el=nodes.get(k);if(!el)continue;if(e.hidden)el.classList.add('edit-hidden');if(el.tagName!=='IMG')swapText(el,e.html?.[LANG]);if(e.media)getPostMediaUrl(e.media).then(u=>{if(u)el.src=u})}
  for(const b of d.blocks)place(b,nodes.get(b.after)||blockEl(b.after));
  if(editing&&!started){started=true;let ok=false;try{ok=await isAdmin()}catch{}if(!ok){location.href='studio.html?panel=website';return}startEditing(d,!!local())}};
-document.addEventListener('langchange',()=>{if(editing||siteData[page])location.reload()});
+document.addEventListener('langchange',()=>{if(editing)location.reload()});
 function startEditing(d,fromLocal){
  let current=null,dirty=fromLocal,pick=null;const items=structuredClone(d.items),before=new Map([...nodes].map(([k,el])=>[k,el.innerHTML]));document.body.classList.add('is-editing');
  const bar=document.createElement('div');bar.className='edit-bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Edit page');

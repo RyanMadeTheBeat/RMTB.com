@@ -95,6 +95,18 @@ function setLang(next){
  if(next===LANG)return;
  LANG=next;applyLang();document.dispatchEvent(new Event('langchange'))
 }
+/* Keeps the page still when the language changes: every text gets the room its longer version needs.
+   Both languages are measured in one go, before the browser draws anything. */
+function steadyLayout(){
+ if(document.body.dataset.page==='studio'||new URLSearchParams(location.search).has('edit'))return;
+ const tall=[...document.querySelectorAll('main h1,main h2,main h3,main p,main li,.added-block,main .eyebrow,main label,main small,.hero-facts,.footer-top>p')].filter(e=>e.offsetParent&&!e.closest('.journal-card,.track-card,.modal-overlay,.drawer-overlay')),wide=[...document.querySelectorAll('.nav-link,.cart-trigger>span:not(.cart-icon)')].filter(e=>e.offsetParent),now=LANG;
+ tall.forEach(e=>e.style.minHeight='');wide.forEach(e=>e.style.minWidth='');
+ const size=()=>[tall.map(e=>e.getBoundingClientRect().height),wide.map(e=>e.getBoundingClientRect().width)],to=l=>{LANG=l;applyLang();window.applySettings?.()};
+ const a=size();to(now==='sv'?'en':'sv');const b=size();to(now);
+ tall.forEach((e,i)=>{if(Math.abs(a[0][i]-b[0][i])>.5)e.style.minHeight=Math.max(a[0][i],b[0][i])+'px'});
+ wide.forEach((e,i)=>e.style.minWidth=Math.ceil(Math.max(a[1][i],b[1][i]))+'px')
+}
+let steadyWidth=innerWidth,steadyTimer;addEventListener('resize',()=>{if(innerWidth===steadyWidth)return;steadyWidth=innerWidth;clearTimeout(steadyTimer);steadyTimer=setTimeout(steadyLayout,150)});
 /* Remember the language of a ?lang link on the following pages too. */
 if(isLang(new URLSearchParams(location.search).get('lang')))try{localStorage.setItem('ryanbeats-lang',LANG)}catch{}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLang(b.dataset.lang)});
