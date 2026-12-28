@@ -22,12 +22,12 @@ Only the 30 second preview goes into the repo (`previews/`). Full files stay on 
 ## Not connected yet
 
 - Payment (Swish), delivery of full files, accounts.
-- Studio, News and cover art save to this browser only (localStorage). Real publishing goes through `beats.json` for now.
+- Beats are added with `tools/add_beats.py`, not in the Studio.
 
 ## Languages
 
 English is written in the pages and scripts. The Swedish for each text is in `lang.js`, so change both. First-time visitors get Swedish if their browser is in Swedish or their device is on Swedish time, otherwise English. Link straight to a language with `book.html?lang=sv` or `beats.html?lang=en`.
 
-## Studio calendar
+## Studio and database
 
-`availability.json` holds the weekly times and booked times shown on `book.html`. Edit it under Studio, Bookings, download the file, replace the one here and push. Booking requests arrive by email.
+Log in at `studio.html`. Website texts, news, images, covers and bookings are stored in Supabase and go live when saved. The database structure is in `supabase/migrations`; apply changes with `supabase db push`. `cloud.js` holds the project address and the publishable key, which may be public. Never put the secret key in this project.

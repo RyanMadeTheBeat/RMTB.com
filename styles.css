@@ -404,3 +404,16 @@ figure.added-block{max-width:none}.added-block img{display:block;width:100%;heig
 .edit-bar :is(button,a):is(:hover,:focus-visible){background:#2b2e37}.edit-bar .is-main{background:#4169ff;font-weight:600}
 .page-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.page-list a{display:grid;gap:14px;padding:22px}.page-list h3{font-size:28px;margin:0}.page-list span{color:#8fa7ff;font-size:14px}.page-list a:is(:hover,:focus-visible){border-color:#4169ff}
 .is-editing .toast{bottom:104px}
+/* ==== Studio sign-in and bookings ==== */
+.admin-view[hidden]{display:none}
+.studio-login{min-height:70vh;display:grid;place-items:center;padding:48px 20px;background:#08090b}
+.studio-login form{width:min(400px,100%);display:grid;gap:18px;margin:0;padding:32px}.studio-login img{width:200px;height:auto;margin:0 auto}
+.studio-login h1{font:900 48px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:0;text-align:center}
+.studio-login label{display:grid;gap:8px;font-size:14px;color:#c5c6cb}.studio-login input{background:#08090b;color:#f4f4f1;border:1px solid #3a3c44;border-radius:2px;min-height:48px;padding:0 12px;font-size:16px;color-scheme:dark}
+.studio-login p{margin:0;min-height:20px;font-size:14px;color:#f4f4f1}
+.booking-list{display:grid;gap:10px;margin-bottom:28px}
+.booking{display:flex;justify-content:space-between;gap:24px;padding:20px;background:#101114;border:1px solid #2a2b31}.booking.is-pending{border-color:#4169ff}
+.booking h4{font-size:22px;margin:0 0 8px}.booking p{margin:0 0 6px;font-size:14px;line-height:1.5;color:#d5d6da;overflow-wrap:anywhere}.booking-text{white-space:pre-line}.booking a{color:#8fa7ff;text-decoration:underline}
+.booking .booking-call{color:#fff;font-weight:600}.booking-actions{display:grid;gap:8px;align-content:start;flex:none;min-width:140px}.booking-actions span{font-size:13px;color:#b9bac0}
+.booking-actions button{min-height:44px}
+@media(max-width:700px){.booking{flex-direction:column;gap:14px}}

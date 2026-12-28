@@ -1,4 +1,4 @@
-/* Studio-only tools: the News editor and the cover art maker. Loaded before app.js; shares its helpers. */
+/* Studio-only tools: sign-in, the News editor and the cover art maker. Loaded before app.js; shares its helpers. */
 const POST_STYLES=[['clean','Clean'],['magazine','Magazine'],['bold','Bold']];
 function showPostForm(post){
  const editing=!!post,style=post?.style||'clean',wrap=$('#post-form-wrap');
@@ -22,7 +22,7 @@ function showPostForm(post){
   if(['h2','h3','blockquote'].includes(c)){const on=document.queryCommandValue('formatBlock').toLowerCase()===c;document.execCommand('formatBlock',false,on?'p':c)}
   else if(c==='clear'){document.execCommand('removeFormat');document.execCommand('formatBlock',false,'p')}
   else document.execCommand(c)};
- picker.onchange=async()=>{const file=picker.files[0];picker.value='';if(!file)return;if(file.size>25*1024*1024){showToast('Images must be 25 MB or smaller.');return}try{const key=await storePostMedia(file),url=await getPostMediaUrl(key),alt=escapeHtml(file.name.replace(/\.[^.]+$/,''));restore();document.execCommand('insertHTML',false,`<img src="${url}" data-media="${key}" alt="${alt}"><p><br></p>`)}catch{showToast('Could not save the image. Check the browser storage space.')}};
+ picker.onchange=async()=>{const file=picker.files[0];picker.value='';if(!file)return;if(file.size>25*1024*1024){showToast('Images must be 25 MB or smaller.');return}try{const key=await storePostMedia(file),url=await getPostMediaUrl(key),alt=escapeHtml(file.name.replace(/\.[^.]+$/,''));restore();document.execCommand('insertHTML',false,`<img src="${url}" data-media="${key}" alt="${alt}"><p><br></p>`)}catch{showToast('Could not upload the image. Try again.')}};
  form.querySelectorAll('[name=style]').forEach(r=>r.onchange=()=>editor.dataset.style=r.value);
  $('#cancel-post').onclick=()=>wrap.innerHTML='';
  form.scrollIntoView({behavior:'smooth',block:'start'});
@@ -31,9 +31,9 @@ function showPostForm(post){
   if([cover,...files].some(f=>f?.size>25*1024*1024)){showToast('Each file must be 25 MB or smaller.');return}
   const buttons=form.querySelectorAll('.form-actions button');buttons.forEach(b=>b.disabled=true);
   try{const media=[...old];for(const f of files)media.push({key:await storePostMedia(f),type:f.type.startsWith('video/')?'video':'audio',name:f.name});
-   const item={...(post||{}),id:post?.id||'j'+Date.now(),date:post?.date||new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase(),title:d.get('title').trim(),excerpt:d.get('excerpt').trim(),tag:d.get('tag').trim()||'NEWS',style:d.get('style'),status,html:cleanHtml(editor.innerHTML),cover:cover?.size?await storePostMedia(cover):post?.cover,image:post?.image||'journal-'+(posts.length%3+1),media};
-   delete item.body;posts=editing?posts.map(p=>p.id===post.id?item:p):[item,...posts];save('posts',posts);await renderJournal();renderAdmin('news');showToast(status==='draft'?'Draft saved in this browser.':'Post saved. Visible in this browser only until the server is connected.')
-  }catch(err){console.error(err);showToast('Could not save. Check the browser storage space.');buttons.forEach(b=>b.disabled=false)}};
+   const item={...(post||{}),created:post?.created||new Date().toISOString(),id:post?.id||crypto.randomUUID(),date:post?.date||new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase(),title:d.get('title').trim(),excerpt:d.get('excerpt').trim(),tag:d.get('tag').trim()||'NEWS',style:d.get('style'),status,html:cleanHtml(editor.innerHTML),cover:cover?.size?await storePostMedia(cover):post?.cover,image:post?.image||'journal-'+(posts.length%3+1),media};
+   delete item.body;await savePost(item);posts=editing?posts.map(p=>p.id===post.id?item:p):[item,...posts];renderAdmin('news');showToast(status==='draft'?'Draft saved. Only you can see it.':'Published. Visitors see it now.')
+  }catch(err){console.error(err);showToast('Could not save. Check your connection and try again.');buttons.forEach(b=>b.disabled=false)}};
 }
 
 /* ---- Cover art maker ---- */
@@ -82,13 +82,39 @@ function drawCover(canvas,size,o){
 }
 function renderCoverPanel(host){
  const o={image:null,title:'',artist:'Ryan Made The Beat',style:'cobalt',pos:'bottom',zoom:1,x:.5,y:.5};
- host.innerHTML=`<div class="admin-section-head"><div><h3>Cover art maker</h3><p>Upload an image, pick a style and download a 3000 × 3000 cover.</p></div></div><div class="cover-maker"><div class="admin-card cover-stage"><canvas id="cover-canvas" role="img" aria-label="Cover preview"></canvas></div><form class="admin-form" id="cover-form"><label>Image<input name="image" type="file" accept="image/*" /></label><label>Title<input name="title" maxlength="60" placeholder="Beat or song title" /></label><label>Artist line<input name="artist" maxlength="60" value="${o.artist}" /></label><fieldset class="style-picker"><legend>Style</legend>${COVER_STYLES.map(([id,n])=>`<label><input type="radio" name="style" value="${id}" ${id===o.style?'checked':''}/><span>${n}</span></label>`).join('')}</fieldset><fieldset class="style-picker"><legend>Text position</legend><label><input type="radio" name="pos" value="bottom" checked/><span>Bottom</span></label><label><input type="radio" name="pos" value="top"/><span>Top</span></label></fieldset><label>Zoom<input name="zoom" type="range" min="1" max="3" step=".05" value="1"/></label><label>Move sideways<input name="x" type="range" min="0" max="1" step=".01" value=".5"/></label><label>Move up or down<input name="y" type="range" min="0" max="1" step=".01" value=".5"/></label><button type="button" class="admin-action" id="cover-download">DOWNLOAD PNG</button><label>Use on a beat<select name="beat">${beats.map(b=>`<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}</option>`).join('')}</select></label><button type="button" class="plain-button" id="cover-use" ${beats.length?'':'disabled'}>Use this cover</button><small>Covers set here show in this browser only until the server is connected.</small></form></div>`;
+ host.innerHTML=`<div class="admin-section-head"><div><h3>Cover art maker</h3><p>Upload an image, pick a style and download a 3000 × 3000 cover.</p></div></div><div class="cover-maker"><div class="admin-card cover-stage"><canvas id="cover-canvas" role="img" aria-label="Cover preview"></canvas></div><form class="admin-form" id="cover-form"><label>Image<input name="image" type="file" accept="image/*" /></label><label>Title<input name="title" maxlength="60" placeholder="Beat or song title" /></label><label>Artist line<input name="artist" maxlength="60" value="${o.artist}" /></label><fieldset class="style-picker"><legend>Style</legend>${COVER_STYLES.map(([id,n])=>`<label><input type="radio" name="style" value="${id}" ${id===o.style?'checked':''}/><span>${n}</span></label>`).join('')}</fieldset><fieldset class="style-picker"><legend>Text position</legend><label><input type="radio" name="pos" value="bottom" checked/><span>Bottom</span></label><label><input type="radio" name="pos" value="top"/><span>Top</span></label></fieldset><label>Zoom<input name="zoom" type="range" min="1" max="3" step=".05" value="1"/></label><label>Move sideways<input name="x" type="range" min="0" max="1" step=".01" value=".5"/></label><label>Move up or down<input name="y" type="range" min="0" max="1" step=".01" value=".5"/></label><button type="button" class="admin-action" id="cover-download">DOWNLOAD PNG</button><label>Use on a beat<select name="beat">${beats.map(b=>`<option value="${escapeHtml(b.id)}">${escapeHtml(b.title)}</option>`).join('')}</select></label><button type="button" class="plain-button" id="cover-use" ${beats.length?'':'disabled'}>Use this cover</button></form></div>`;
  const f=$('#cover-form'),cv=$('#cover-canvas');let queued=false;
  const draw=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;drawCover(cv,700,o)})};
  const blob=size=>new Promise((res,rej)=>{const big=document.createElement('canvas');drawCover(big,size,o);big.toBlob(b=>b?res(b):rej(new Error('export')),'image/png')});
  f.onsubmit=e=>e.preventDefault();
  f.oninput=async e=>{const t=e.target;if(t.name==='image'){if(!t.files[0])return;try{o.image=await createImageBitmap(t.files[0])}catch{showToast('That image could not be opened. Try a JPG or PNG.');return}}else if(['zoom','x','y'].includes(t.name))o[t.name]=Number(t.value);else if(t.name in o)o[t.name]=t.value;draw()};
  $('#cover-download').onclick=async()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(await blob(3000));a.download=(o.title.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-')||'cover')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch{showToast('Could not create the file.')}};
- $('#cover-use').onclick=async()=>{try{const key=await storePostMedia(await blob(1000));save('covers',{...load('covers',{}),[f.beat.value]:key});showToast('Cover saved for this beat in this browser.')}catch{showToast('Could not save the cover.')}};
+ $('#cover-use').onclick=async()=>{try{const key=await storePostMedia(await blob(1000));await saveSite('covers',{...siteData.covers,[f.beat.value]:key});showToast('Cover is live in the store.')}catch{showToast('Could not save the cover.')}};
  Promise.all([document.fonts.load('900 40px "Barlow Condensed"'),document.fonts.load('700 40px "Barlow Condensed"')]).then(draw,draw);
 }
+
+/* ---- Sign-in ---- */
+async function startStudio(panel){
+ const view=$('#admin-view');let ok=false,offline=false;
+ try{ok=await isAdmin()}catch{offline=true}
+ if(!ok){showLogin(panel,offline);return}
+ $('#studio-login')?.remove();view.hidden=false;
+ const c=await cloud(),{data:{session}}=await c.auth.getSession();$('.user-chip b').textContent=session.user.email;
+ $('#logout').onclick=async e=>{e.preventDefault();await c.auth.signOut({scope:'local'});location.href='studio.html'};
+ try{await loadAllPosts()}catch{showToast('News could not load. Reload the page.')}
+ switchPanel(panel);
+ c.channel('studio-bookings').on('postgres_changes',{event:'*',schema:'public',table:'bookings'},p=>{if(p.eventType==='INSERT')showToast(`New booking: ${p.new.name}, ${p.new.day} ${p.new.start_time.slice(0,5)}`);if(activePanel==='bookings')renderBookingsPanel($('#admin-content'))}).subscribe();
+}
+function showLogin(panel,offline){
+ $('#studio-login')?.remove();
+ $('#admin-view').insertAdjacentHTML('beforebegin',`<section id="studio-login" class="studio-login"><form class="admin-form"><img src="assets/brand/rmtb-logo-full.webp" width="1800" height="708" alt="Ryan Made The Beat"/><h1>Studio</h1><label>Email<input name="email" type="email" autocomplete="username" required/></label><label>Password<input name="password" type="password" autocomplete="current-password" required/></label><p role="alert">${offline?'No contact with the server. Check your connection and try again.':''}</p><button class="admin-action">LOG IN</button></form></section>`);
+ const f=$('#studio-login form'),note=f.querySelector('[role=alert]'),b=f.querySelector('button');
+ f.onsubmit=async e=>{e.preventDefault();b.disabled=true;note.textContent='';try{const c=await cloud(),{error}=await c.auth.signInWithPassword({email:f.email.value.trim(),password:f.password.value});if(error)note.textContent=error.status===400?'Wrong email or password.':'Could not log in. Try again in a moment.';else if(await isAdmin()){await startStudio(panel);return}else{await c.auth.signOut({scope:'local'});note.textContent='This account cannot open the Studio.'}}catch{note.textContent='No contact with the server. Check your connection and try again.'}b.disabled=false};
+}
+/* Posts written before the server was connected live in this browser only. Offer to bring them along as drafts. */
+function wireOldPosts(){
+ const old=load('posts',[]).filter(p=>/^j\d{6,}$/.test(p.id)),host=$('#old-posts');if(!old.length)return;
+ host.innerHTML=`<div class="tax-note"><b>${old.length} older ${old.length===1?'post is':'posts are'} saved in this browser only.</b> <button type="button" class="plain-button" id="import-old">Bring in as drafts</button></div>`;
+ $('#import-old').onclick=async e=>{e.target.disabled=true;try{const move=key=>moveLocalMedia(key);for(const p of old){const html=p.html?await moveHtmlMedia(p.html):undefined,media=[];for(const m of p.media||[]){const key=await move(m.key);if(key)media.push({...m,key})}await savePost({...p,id:crypto.randomUUID(),created:new Date().toISOString(),status:'draft',...(html!=null&&{html}),cover:p.cover?await move(p.cover):undefined,media});save('posts',load('posts',[]).filter(x=>x.id!==p.id))}await loadAllPosts();renderAdmin('news');showToast('Your older posts are now drafts.')}catch{e.target.disabled=false;showToast('Could not bring them in. Try again.')}}
+}
+async function moveHtmlMedia(html){const d=new DOMParser().parseFromString(html,'text/html');for(const i of d.querySelectorAll('img[data-media]')){const key=await moveLocalMedia(i.dataset.media);if(key){i.dataset.media=key;i.removeAttribute('src')}else i.remove()}return d.body.innerHTML}
