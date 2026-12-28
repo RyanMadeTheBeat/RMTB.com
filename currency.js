@@ -1,0 +1,185 @@
+/* Shows prices in the visitor's own currency. The country comes from the browser's time zone, so nobody's location is looked up.
+   Prices are set in SEK. Rates come from frankfurter.dev (central banks) and are kept for twelve hours. No rate means SEK. */
+/* Time zones where the usual currency is not EUR (Europe) or USD (elsewhere). Made by tools/build_currency.py. */
+const ZONES={
+ AED:'Asia/Dubai',
+ AFN:'Asia/Kabul',
+ ALL:'Europe/Tirane',
+ AMD:'Asia/Yerevan',
+ AOA:'Africa/Luanda',
+ ARS:'America/Argentina/Buenos_Aires America/Argentina/Catamarca America/Argentina/ComodRivadavia America/Argentina/Cordoba America/Argentina/Jujuy America/Argentina/La_Rioja America/Argentina/Mendoza America/Argentina/Rio_Gallegos America/Argentina/Salta America/Argentina/San_Juan America/Argentina/San_Luis America/Argentina/Tucuman America/Argentina/Ushuaia America/Buenos_Aires America/Catamarca America/Cordoba America/Jujuy America/Mendoza America/Rosario',
+ AUD:'Antarctica/Macquarie Australia/ACT Australia/Adelaide Australia/Brisbane Australia/Broken_Hill Australia/Canberra Australia/Currie Australia/Darwin Australia/Eucla Australia/Hobart Australia/LHI Australia/Lindeman Australia/Lord_Howe Australia/Melbourne Australia/NSW Australia/North Australia/Perth Australia/Queensland Australia/South Australia/Sydney Australia/Tasmania Australia/Victoria Australia/West Australia/Yancowinna Indian/Christmas Indian/Cocos Pacific/Enderbury Pacific/Funafuti Pacific/Kanton Pacific/Kiritimati Pacific/Nauru Pacific/Norfolk Pacific/Tarawa',
+ AWG:'America/Aruba',
+ AZN:'Asia/Baku',
+ BAM:'Europe/Sarajevo',
+ BBD:'America/Barbados',
+ BDT:'Asia/Dacca Asia/Dhaka',
+ BHD:'Asia/Bahrain',
+ BIF:'Africa/Bujumbura',
+ BMD:'Atlantic/Bermuda',
+ BND:'Asia/Brunei',
+ BOB:'America/La_Paz',
+ BRL:'America/Araguaina America/Bahia America/Belem America/Boa_Vista America/Campo_Grande America/Cuiaba America/Eirunepe America/Fortaleza America/Maceio America/Manaus America/Noronha America/Porto_Acre America/Porto_Velho America/Recife America/Rio_Branco America/Santarem America/Sao_Paulo Brazil/Acre Brazil/DeNoronha Brazil/East Brazil/West',
+ BSD:'America/Nassau',
+ BTN:'Asia/Thimbu Asia/Thimphu',
+ BWP:'Africa/Gaborone',
+ BYN:'Europe/Minsk',
+ BZD:'America/Belize',
+ CAD:'America/Atikokan America/Blanc-Sablon America/Cambridge_Bay America/Creston America/Dawson America/Dawson_Creek America/Edmonton America/Fort_Nelson America/Glace_Bay America/Goose_Bay America/Halifax America/Inuvik America/Iqaluit America/Moncton America/Montreal America/Nipigon America/Pangnirtung America/Rainy_River America/Rankin_Inlet America/Regina America/Resolute America/St_Johns America/Swift_Current America/Thunder_Bay America/Toronto America/Vancouver America/Whitehorse America/Winnipeg America/Yellowknife Canada/Atlantic Canada/Central Canada/Eastern Canada/Mountain Canada/Newfoundland Canada/Pacific Canada/Saskatchewan Canada/Yukon',
+ CDF:'Africa/Kinshasa Africa/Lubumbashi',
+ CHF:'Europe/Vaduz Europe/Zurich',
+ CLP:'America/Coyhaique America/Punta_Arenas America/Santiago Chile/Continental Chile/EasterIsland Pacific/Easter',
+ CNY:'Asia/Chongqing Asia/Chungking Asia/Harbin Asia/Kashgar Asia/Shanghai Asia/Urumqi',
+ COP:'America/Bogota',
+ CRC:'America/Costa_Rica',
+ CUP:'America/Havana',
+ CVE:'Atlantic/Cape_Verde',
+ CZK:'Europe/Prague',
+ DJF:'Africa/Djibouti',
+ DKK:'America/Danmarkshavn America/Godthab America/Nuuk America/Scoresbysund America/Thule Atlantic/Faeroe Atlantic/Faroe Europe/Copenhagen',
+ DOP:'America/Santo_Domingo',
+ DZD:'Africa/Algiers',
+ EGP:'Africa/Cairo',
+ ERN:'Africa/Asmara',
+ ETB:'Africa/Addis_Ababa',
+ EUR:'Africa/Ceuta America/Cayenne America/Guadeloupe America/Marigot America/Martinique America/Miquelon America/St_Barthelemy Asia/Famagusta Asia/Nicosia Atlantic/Azores Atlantic/Canary Atlantic/Jan_Mayen Atlantic/Madeira Indian/Kerguelen Indian/Mayotte Indian/Reunion',
+ FJD:'Pacific/Fiji',
+ FKP:'Atlantic/Stanley',
+ GBP:'Atlantic/South_Georgia Europe/Belfast Europe/Guernsey Europe/Isle_of_Man Europe/Jersey Europe/London',
+ GEL:'Asia/Tbilisi',
+ GHS:'Africa/Accra',
+ GIP:'Europe/Gibraltar',
+ GMD:'Africa/Banjul',
+ GNF:'Africa/Conakry',
+ GTQ:'America/Guatemala',
+ GYD:'America/Guyana',
+ HKD:'Asia/Hong_Kong',
+ HNL:'America/Tegucigalpa',
+ HTG:'America/Port-au-Prince',
+ HUF:'Europe/Budapest',
+ IDR:'Asia/Jakarta Asia/Jayapura Asia/Makassar Asia/Pontianak Asia/Ujung_Pandang',
+ ILS:'Asia/Gaza Asia/Hebron Asia/Jerusalem Asia/Tel_Aviv',
+ INR:'Asia/Calcutta Asia/Kolkata',
+ IQD:'Asia/Baghdad',
+ IRR:'Asia/Tehran',
+ ISK:'Atlantic/Reykjavik',
+ JMD:'America/Jamaica',
+ JOD:'Asia/Amman',
+ JPY:'Asia/Tokyo',
+ KES:'Africa/Asmera Africa/Nairobi',
+ KGS:'Asia/Bishkek',
+ KHR:'Asia/Phnom_Penh',
+ KMF:'Indian/Comoro',
+ KPW:'Asia/Pyongyang',
+ KRW:'Asia/Seoul',
+ KWD:'Asia/Kuwait',
+ KYD:'America/Cayman',
+ KZT:'Asia/Almaty Asia/Aqtau Asia/Aqtobe Asia/Atyrau Asia/Oral Asia/Qostanay Asia/Qyzylorda',
+ LAK:'Asia/Vientiane',
+ LBP:'Asia/Beirut',
+ LKR:'Asia/Colombo',
+ LRD:'Africa/Monrovia',
+ LSL:'Africa/Maseru',
+ LYD:'Africa/Tripoli',
+ MAD:'Africa/Casablanca Africa/El_Aaiun',
+ MDL:'Europe/Chisinau Europe/Tiraspol',
+ MGA:'Indian/Antananarivo',
+ MKD:'Europe/Skopje',
+ MMK:'Asia/Rangoon Asia/Yangon',
+ MNT:'Asia/Choibalsan Asia/Hovd Asia/Ulaanbaatar Asia/Ulan_Bator',
+ MOP:'Asia/Macao Asia/Macau',
+ MRU:'Africa/Nouakchott',
+ MUR:'Indian/Mauritius',
+ MVR:'Indian/Maldives',
+ MWK:'Africa/Blantyre',
+ MXN:'America/Bahia_Banderas America/Cancun America/Chihuahua America/Ciudad_Juarez America/Ensenada America/Hermosillo America/Matamoros America/Mazatlan America/Merida America/Mexico_City America/Monterrey America/Ojinaga America/Santa_Isabel America/Tijuana Mexico/BajaNorte Mexico/BajaSur Mexico/General',
+ MYR:'Asia/Kuala_Lumpur Asia/Kuching',
+ MZN:'Africa/Maputo',
+ NAD:'Africa/Windhoek',
+ NGN:'Africa/Lagos',
+ NIO:'America/Managua',
+ NOK:'Arctic/Longyearbyen Europe/Oslo',
+ NPR:'Asia/Kathmandu Asia/Katmandu',
+ NZD:'Antarctica/McMurdo Antarctica/South_Pole Pacific/Auckland Pacific/Chatham Pacific/Fakaofo Pacific/Niue Pacific/Pitcairn Pacific/Rarotonga',
+ OMR:'Asia/Muscat',
+ PEN:'America/Lima',
+ PGK:'Antarctica/DumontDUrville Pacific/Bougainville Pacific/Port_Moresby Pacific/Truk Pacific/Yap',
+ PHP:'Asia/Manila',
+ PKR:'Asia/Karachi',
+ PLN:'Europe/Warsaw',
+ PYG:'America/Asuncion',
+ QAR:'Asia/Qatar',
+ RON:'Europe/Bucharest',
+ RSD:'Europe/Belgrade',
+ RUB:'Asia/Anadyr Asia/Barnaul Asia/Chita Asia/Irkutsk Asia/Kamchatka Asia/Khandyga Asia/Krasnoyarsk Asia/Magadan Asia/Novokuznetsk Asia/Novosibirsk Asia/Omsk Asia/Sakhalin Asia/Srednekolymsk Asia/Tomsk Asia/Ust-Nera Asia/Vladivostok Asia/Yakutsk Asia/Yekaterinburg Europe/Astrakhan Europe/Kaliningrad Europe/Kirov Europe/Moscow Europe/Samara Europe/Saratov Europe/Ulyanovsk Europe/Volgograd',
+ RWF:'Africa/Kigali',
+ SAR:'Antarctica/Syowa Asia/Riyadh',
+ SBD:'Pacific/Guadalcanal Pacific/Ponape',
+ SCR:'Indian/Mahe',
+ SDG:'Africa/Khartoum',
+ SEK:'Europe/Stockholm',
+ SGD:'Asia/Singapore',
+ SHP:'Atlantic/St_Helena',
+ SLE:'Africa/Freetown',
+ SOS:'Africa/Mogadishu',
+ SRD:'America/Paramaribo',
+ SSP:'Africa/Juba',
+ STN:'Africa/Sao_Tome',
+ SYP:'Asia/Damascus',
+ SZL:'Africa/Mbabane',
+ THB:'Asia/Bangkok',
+ TJS:'Asia/Dushanbe',
+ TMT:'Asia/Ashgabat Asia/Ashkhabad',
+ TND:'Africa/Tunis',
+ TOP:'Pacific/Tongatapu',
+ TRY:'Asia/Istanbul Europe/Istanbul',
+ TTD:'America/Port_of_Spain',
+ TWD:'Asia/Taipei',
+ TZS:'Africa/Dar_es_Salaam',
+ UAH:'Europe/Kiev Europe/Kyiv Europe/Simferopol Europe/Uzhgorod Europe/Zaporozhye',
+ UGX:'Africa/Kampala',
+ UYU:'America/Montevideo',
+ UZS:'Asia/Samarkand Asia/Tashkent',
+ VES:'America/Caracas',
+ VND:'Asia/Ho_Chi_Minh Asia/Saigon',
+ VUV:'Pacific/Efate',
+ WST:'Pacific/Apia',
+ XAF:'Africa/Bangui Africa/Brazzaville Africa/Douala Africa/Libreville Africa/Malabo Africa/Ndjamena',
+ XCD:'America/Anguilla America/Antigua America/Dominica America/Grenada America/Montserrat America/St_Kitts America/St_Lucia America/St_Vincent',
+ XCG:'America/Curacao America/Lower_Princes',
+ XOF:'Africa/Abidjan Africa/Bamako Africa/Bissau Africa/Dakar Africa/Lome Africa/Niamey Africa/Ouagadougou Africa/Porto-Novo Africa/Timbuktu',
+ XPF:'Pacific/Gambier Pacific/Marquesas Pacific/Noumea Pacific/Tahiti Pacific/Wallis',
+ YER:'Asia/Aden',
+ ZAR:'Africa/Johannesburg',
+ ZMW:'Africa/Lusaka'
+};
+const COMMON=['SEK','EUR','USD','GBP','NOK','DKK','CHF','PLN','CAD','AUD','NZD','JPY','INR','BRL','MXN','ZAR','NGN','GHS','KES','JMD'];
+const homeCurrency=(()=>{const z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';for(const c in ZONES)if(ZONES[c].split(' ').includes(z))return c;return z.startsWith('Europe/')?'EUR':z.includes('/')&&!z.startsWith('Etc/')?'USD':'SEK'})();
+const money={code:'SEK',rate:1};
+const wantedCurrency=()=>document.body.dataset.page==='studio'?'SEK':load('currency','')||homeCurrency;
+/* Whole amounts, rounded up. Small numbers keep two decimals. */
+const localPrice=sek=>{if(money.code==='SEK')return sek;const v=sek*money.rate;return v<20?Math.ceil(v*100-1e-6)/100:Math.ceil(v-1e-6)};
+const showMoney=(v,code=money.code)=>{const whole=Number.isInteger(v);return new Intl.NumberFormat(LANG==='sv'?'sv-SE':'en-US',{style:'currency',currency:code,minimumFractionDigits:whole?0:2,maximumFractionDigits:whole?0:2}).format(v)};
+const fmt=sek=>showMoney(localPrice(sek));
+/* Adds up what the visitor sees, so the rows and the total always agree. */
+const fmtTotal=list=>showMoney(list.reduce((s,p)=>s+localPrice(p),0));
+const moneyNote=list=>money.code==='SEK'?'':tr('Shown in {currency} at today’s rate. You pay {amount}.',{currency:money.code,amount:showMoney(list.reduce((s,p)=>s+p,0),'SEK')});
+async function loadCurrency(){
+ const code=wantedCurrency();
+ if(code==='SEK'){Object.assign(money,{code,rate:1});return}
+ const kept=load('rate-'+code,null),use=rate=>Object.assign(money,{code,rate});
+ if(kept?.rate>0&&Date.now()-kept.at<432e5){use(kept.rate);return}
+ try{
+  const r=await fetch(`https://api.frankfurter.dev/v2/rates?base=SEK&quotes=${code}`,{signal:AbortSignal.timeout(3500),referrerPolicy:'no-referrer'}),rate=Number((await r.json()).find(x=>x.quote===code)?.rate);
+  if(!(rate>0))throw new Error('no rate');
+  save('rate-'+code,{rate,at:Date.now()});if(wantedCurrency()===code)use(rate)
+ }catch(e){console.warn('No exchange rate',e);if(kept?.rate>0&&Date.now()-kept.at<6048e5)use(kept.rate);else Object.assign(money,{code:'SEK',rate:1})}
+}
+function fillCurrencyMenus(){
+ const names=new Intl.DisplayNames([LANG],{type:'currency'}),codes=[...new Set([homeCurrency,money.code,...COMMON])];
+ document.querySelectorAll('[data-currency]').forEach(m=>{m.innerHTML=codes.map(c=>`<option value="${c}">${c} · ${names.of(c)}</option>`).join('');m.value=money.code})
+}
+document.addEventListener('change',async e=>{
+ if(!e.target.matches?.('[data-currency]'))return;
+ const code=e.target.value;save('currency',code===homeCurrency?'':code);await loadCurrency();if(money.code!==code)showToast(tr('That currency is not available right now.'));redrawPrices()
+});

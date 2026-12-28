@@ -574,3 +574,6 @@ html.lang-strike::view-transition-new(root){animation:lang-open .72s cubic-bezie
 html.is-scrolling :is(.track-card,.journal-card,.opportunities a){pointer-events:none}
 .is-away *{animation-play-state:paused!important}
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}html:not(.lang-strike)::view-transition-old(root),html:not(.lang-strike)::view-transition-new(root){animation-duration:.2s;animation-timing-function:ease-out}}
+.buy .buy-price.is-long{font-size:24px}.buy .buy-price.is-longer{font-size:19px}@container(max-width:270px){.buy .buy-price.is-long{font-size:18px}.buy .buy-price.is-longer{font-size:15px}}
+.currency-pick{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:#b0b2ba}.currency-pick select{max-width:210px;min-height:44px;padding:0 10px;border:1px solid #34363b;border-radius:6px;background:#111319;color:#f4f4f1;font:400 14px/1.2 var(--sans)}.currency-pick select:focus-visible{outline:2px solid #4169ff}
+#cart-money,#checkout-money{display:block;margin:8px 0 12px;font-size:13px;line-height:1.5;color:#b0b2ba}#cart-money:empty,#checkout-money:empty{display:none}#cart-summary .currency-pick{margin:4px 0 12px}[data-page=studio] .currency-pick{display:none}
