@@ -6,7 +6,7 @@ Static beat store (HTML, CSS, vanilla JS). Hosted on GitHub Pages.
 
 Log in at `studio.html`, open Beat library and drop a folder or several songs (or press ADD ONE BEAT). BPM and key come from the file name (`Name 140bpm F#m.wav`). A missing BPM is guessed from the sound; a missing key is typed in. The browser cuts a 30 second preview (128 kbps mp3) and uploads only that. Full songs never leave the computer. Beats are stored in the `beats` table in Supabase and show in the order set in the Studio.
 
-`beats.json` and `tools/add_beats.py` are the old way and are no longer used by the site. The files in `previews/` are still used by the first two beats.
+The files in `previews/` are used by the first two beats.
 
 ## Not connected yet
 

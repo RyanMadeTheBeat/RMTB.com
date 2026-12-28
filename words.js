@@ -1,7 +1,7 @@
 /* Studio > Website > All words: every menu, button, form and message on the site, in both languages.
    Only what differs from the built-in text is saved, as "words" in site_content. */
 const wordEdits=new Map();
-const hiddenWords=()=>new Set([...Object.values(LICENSE_TEXT),'MP3 lease','WAV lease','Unlimited lease','Custom license','Choose license +','MAKE IT YOURS','License terms are shown before purchase.','Instant delivery','MP3 file · 10,000 streams · 1 music video','WAV + MP3 · 50,000 streams · 1 music video','WAV + MP3 + stems · unlimited streaming','Custom agreement · confirm terms with the seller']);
+const hiddenWords=()=>new Set([...Object.values(LICENSE_TEXT),'MP3 lease','WAV lease','Unlimited lease','Custom license']);
 const builtIn=(key,l)=>l==='sv'&&Object.hasOwn(SV,key)?SV[key]:key;
 const wordNow=(key,l)=>wordEdits.get(key)?.[l]??siteData.words?.[key]?.[l]??builtIn(key,l);
 const placeholders=t=>[...new Set(t.match(/\{\w+\}/g)||[])];

@@ -21,7 +21,6 @@ function migrateLegacyCopy(){
 }
 function showToast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800)}
 const PAGE=document.body.dataset.page||'home',PAGE_URLS={home:'index.html',library:'beats.html',news:'news.html',about:'about.html',book:'book.html',admin:'studio.html'};
-function goView(name){location.href=PAGE_URLS[name]||'index.html'}
 function focusSearch(){if(PAGE==='library'){$('#beat-search')?.focus()}else{location.href='beats.html?focus=search'}}
 const DEFAULT_COVER='assets/covers/default-cover.jpg?v=2';
 const beatCover=b=>/^[\w:/.-]+$/.test(b.cover||'')&&b.cover.startsWith(MEDIA_BASE)?b.cover:DEFAULT_COVER;
@@ -61,6 +60,32 @@ function redrawPrices(){renderBeats();renderCart();fillCurrencyMenus();if(nowPla
 const sky={flying:0,shade:null,glow:null,rest:0};
 const cartSpot=()=>{const r=$('.cart-trigger').getBoundingClientRect(),float=$('#cart-float');if(r.bottom>8&&r.width)return {x:r.left+Math.min(r.width/2,14),y:r.top+r.height/2};float.classList.add('is-on');const f=float.getBoundingClientRect();return {x:f.left+f.width/2,y:f.top+f.height/2}};
 function skyLayer(name){let e=sky[name];if(!e){e=sky[name]=document.createElement('div');e.className='fly-'+name;e.setAttribute('aria-hidden','true');document.body.append(e);void e.offsetWidth}return e}
+/* The star always falls. Now and then, about every fourth time, lightning strikes along the way: down from the sky into the star's path, or out from the star. Never two close together, so it can't flicker. */
+const lightning={last:-1e4,quiet:0};
+function boltPath(x0,y0,x1,y1,jag){
+ let p=[[x0,y0],[x1,y1]];
+ for(let d=Math.hypot(x1-x0,y1-y0)*jag;d>5;d/=2)p=p.flatMap((a,i)=>{const b=p[i+1];if(!b)return [a];const w=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=(Math.random()-.5)*d*1.5;return [a,[(a[0]+b[0])/2-(b[1]-a[1])/w*o,(a[1]+b[1])/2+(b[0]-a[0])/w*o]]});
+ return p;
+}
+function strike(x0,y0,to,time){
+ const now=performance.now();
+ if(now-lightning.last<1500)return;
+ if(lightning.quiet<5&&Math.random()>.22){lightning.quiet++;return}
+ lightning.quiet=0;
+ const at=.3+Math.random()*.45,x=x0+(to.x-x0)*at,y=y0+(to.y-y0)*at,wait=time*at;lightning.last=now+wait;
+ const down=y>170&&Math.random()<.65,turn=Math.atan2(to.y-y0,to.x-x0)+(Math.random()<.5?1:-1)*(.7+Math.random()*.9),far=240+Math.random()*260;
+ const main=down?boltPath(x+(Math.random()-.5)*340,-12,x,y,.2):boltPath(x,y,x+Math.cos(turn)*far,y+Math.sin(turn)*far,.24),d=[main];
+ for(let k=0,n=2+Math.floor(Math.random()*3);k<n;k++){
+  const i=Math.floor(main.length*(.2+Math.random()*.55)),a=main[i],b=main[main.length-1],w=Math.atan2(b[1]-a[1],b[0]-a[0])+(Math.random()<.5?1:-1)*(.4+Math.random()*.5),l=80+Math.random()*150;
+  d.push(boltPath(a[0],a[1],a[0]+Math.cos(w)*l,a[1]+Math.sin(w)*l,.22));
+ }
+ const line=p=>'M'+p.map(q=>q.map(v=>v.toFixed(1)).join(' ')).join('L'),e=document.createElement('div');e.className='fly-bolt';e.setAttribute('aria-hidden','true');
+ e.innerHTML=`<svg width="100%" height="100%">${d.map((p,i)=>['far','near','core'].map(c=>`<path class="${c}${i?' branch':''}" pathLength="1" d="${line(p)}"/>`).join('')).join('')}</svg><i style="left:${x}px;top:${y}px"></i>`;
+ document.body.append(e);
+ for(const p of e.querySelectorAll('path'))p.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:p.classList.contains('branch')?150:110,delay:wait+(p.classList.contains('branch')?50:0),easing:'ease-in',fill:'both'});
+ e.querySelector('i').animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'none'}],{duration:130,delay:wait+(down?70:0),easing:'ease-out',fill:'both'});
+ e.animate([{opacity:1},{opacity:1,offset:.25},{opacity:0}],{duration:850,delay:wait,easing:'ease-out',fill:'both'}).finished.finally(()=>e.remove());
+}
 async function flyToCart(from){
  if(!from||!document.body.animate||document.hidden||sky.flying>=14||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const to=cartSpot(),x0=from.x,y0=from.y,dx=to.x-x0,dy=to.y-y0,way=Math.hypot(dx,dy)||1,turn=Math.atan2(dy,dx),time=Math.round(Math.min(620,Math.max(400,280+way*.3))),all=[];
@@ -72,6 +97,7 @@ async function flyToCart(from){
  const tail=add('fly-tail',path),length=Math.min(460,way*.7);tail.style.width=length+'px';tail.style.left=-length+'px';
  tail.animate([{transform:`rotate(${turn}rad) scaleX(0)`,opacity:.6},{transform:`rotate(${turn}rad) scaleX(1)`,opacity:1,offset:.5},{transform:`rotate(${turn}rad) scaleX(.75)`,opacity:1,offset:.85},{transform:`rotate(${turn}rad) scaleX(.1)`,opacity:0}],opt);
  add('fly-light',path).animate(fade,opt);
+ strike(x0,y0,to,time);
  // Sparks come loose along the way, drift down and go out
  const sparks=sky.flying>2?4:12;
  for(let k=1;k<=sparks;k++){
@@ -184,6 +210,5 @@ function initFlow(){
  let rest;addEventListener('scroll',()=>{if(rest)clearTimeout(rest);else document.documentElement.classList.add('is-scrolling');rest=setTimeout(()=>{rest=0;document.documentElement.classList.remove('is-scrolling')},110)},{passive:true});
  const seen=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('is-away',!e.isIntersecting)));$$('.ticker,.announcement').forEach(e=>seen.observe(e))
 }
-function initPointer(){const finePointer=window.matchMedia('(pointer:fine) and (min-width: 701px) and (prefers-reduced-motion: no-preference)');if(!finePointer.matches)return;const fx=$('.pointer-fx'),dot=$('.pointer-dot'),trail=$('.pointer-trail');if(!fx||!dot||!trail)return;let active=false;document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;const position=`translate3d(${e.clientX}px,${e.clientY}px,0) translate(-50%,-50%)`;dot.style.transform=position;trail.style.transform=position;if(!active){active=true;fx.classList.add('is-active');document.body.classList.add('custom-cursor-ready')}});const interactive='a,button,[role="button"],input,select,textarea';document.addEventListener('pointerover',e=>{if(e.target.closest(interactive))fx.classList.add('is-hover')});document.addEventListener('pointerout',e=>{if(e.target.closest(interactive)&&!e.relatedTarget?.closest?.(interactive))fx.classList.remove('is-hover')});document.addEventListener('pointerleave',()=>{active=false;fx.classList.remove('is-active','is-hover');document.body.classList.remove('custom-cursor-ready')});finePointer.addEventListener?.('change',e=>{if(!e.matches){fx.classList.remove('is-active','is-hover');document.body.classList.remove('custom-cursor-ready')}})}
 initFlow();
 init();

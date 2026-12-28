@@ -33,14 +33,13 @@ const SV={
  // Beats and licenses
  'BEAT LIBRARY':'BEATBIBLIOTEK','Find your':'Hitta ditt','Press play. If it feels right, it’s yours to license.':'Tryck på play. Känns det rätt kan du köpa en licens.','Preview every beat for free.':'Provlyssna gratis på alla beats.','Choose a beat when it feels right.':'Välj ett beat när det känns rätt.',
  'Search by title, genre or mood…':'Sök på titel, genre eller känsla…','Sort beats':'Sortera beats','Featured first':'Utvalda först','Newest':'Nyast','Price: low to high':'Pris: lägst först','Most popular':'Populärast','All':'Alla','SHOWING':'VISAR','OF':'AV','MAKE SOMETHING THAT FEELS LIKE YOU':'GÖR NÅGOT SOM KÄNNS SOM DU','No beats match your search yet.':'Inga beats matchar din sökning.',
- 'NEW':'NYTT','POPULAR':'POPULÄRT','Play preview of {title}':'Provlyssna på {title}','Choose license +':'Välj licens +',
- 'MAKE IT YOURS':'GÖR DET TILL DITT','MP3 lease':'MP3-licens','WAV lease':'WAV-licens','Unlimited lease':'Obegränsad licens','Custom license':'Anpassad licens',
- 'MP3 file · 10,000 streams · 1 music video':'MP3-fil · 10 000 streams · 1 musikvideo','WAV + MP3 · 50,000 streams · 1 music video':'WAV + MP3 · 50 000 streams · 1 musikvideo','WAV + MP3 + stems · unlimited streaming':'WAV + MP3 + stems · obegränsad streaming','Custom agreement · confirm terms with the seller':'Eget avtal · villkoren bestäms med säljaren',
- 'License terms are shown before purchase.':'Licensvillkoren visas före köp.','Add to cart':'Lägg till i varukorg','Commercial':'Kommersiell','Exclusive':'Exklusiv','Stems · yours alone':'Stems · bara ditt','{title} added to cart':'{title} ligger i varukorgen',
+ 'NEW':'NYTT','POPULAR':'POPULÄRT','Play preview of {title}':'Provlyssna på {title}',
+ 'MP3 lease':'MP3-licens','WAV lease':'WAV-licens','Unlimited lease':'Obegränsad licens','Custom license':'Anpassad licens',
+ 'Add to cart':'Lägg till i varukorg','Commercial':'Kommersiell','Exclusive':'Exklusiv','Stems · yours alone':'Stems · bara ditt','{title} added to cart':'{title} ligger i varukorgen',
  // Cart and checkout
  'Currency':'Valuta','Shown in {currency} at today’s rate. You pay {amount}.':'Visas i {currency} enligt dagens kurs. Du betalar {amount}.','That currency is not available right now.':'Den valutan går inte att visa just nu.',
  'YOUR NEXT RELEASE STARTS HERE':'DIN NÄSTA RELEASE BÖRJAR HÄR','Your cart':'Din varukorg','Your cart is empty.':'Varukorgen är tom.','The right beat is out there.':'Rätt beat väntar på dig.','Browse beats':'Kolla in beats','Subtotal':'Delsumma','Tax is calculated based on your location and the seller’s VAT status.':'Momsen beror på var du bor och på säljarens momsstatus.','Continue to checkout':'Till kassan','Checkout demo · no payment is processed':'Demokassa · ingen betalning genomförs',
- 'Instant delivery':'Direkt leverans','Remove':'Ta bort',
+ 'Remove':'Ta bort',
  'YOUR MUSIC, YOUR MOMENT':'DIN MUSIK, DITT ÖGONBLICK','One last step':'Ett steg kvar,','to':'sen är','make it yours.':'det ditt.','Total due':'Att betala','artist@email.com':'artist@exempel.se','Choose a payment method':'Välj betalsätt','Pay with Swish':'Betala med Swish','Card payment':'Kortbetalning',
  'I agree to immediate delivery of the digital content and understand that the right of withdrawal may end once delivery starts, as described in the terms.':'Jag godkänner att det digitala innehållet levereras direkt och förstår att ångerrätten kan upphöra när leveransen börjar, enligt villkoren.',
  'Continue · demo':'Fortsätt · demo','This is a prototype. No payment is processed and no files are delivered. Read':'Det här är en prototyp. Ingen betalning genomförs och inga filer levereras. Läs','terms of purchase':'köpvillkoren','and license terms.':'och licensvillkoren.',
