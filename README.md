@@ -22,4 +22,8 @@ Only the 30 second preview goes into the repo (`previews/`). Full files stay on 
 ## Not connected yet
 
 - Payment (Swish), delivery of full files, accounts.
-- Studio and Journal save to this browser only (localStorage). Real publishing goes through `beats.json` for now.
+- Studio, News and cover art save to this browser only (localStorage). Real publishing goes through `beats.json` for now.
+
+## Studio calendar
+
+`availability.json` holds the weekly times and booked times shown on `book.html`. Edit it under Studio, Bookings, download the file, replace the one here and push. Booking requests arrive by email.
