@@ -8,6 +8,7 @@ It writes index.html, beats.html, news.html, about.html, book.html and studio.ht
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
+BASE = 'https://ryanmadethebeat.github.io/RMTB.com/'  # change when the domain is live
 PAGES = {
     'home':    ('index.html',   'home',    'Ryan Made The Beat | Beats for your next song',
                 'Trap, hip-hop and pop beats by Ryan. Preview instrumentals, compare licenses and find the sound for your next song.'),
@@ -31,8 +32,8 @@ for key, (out, active, title, desc) in PAGES.items():
     t = top
     if active:
         t = t.replace(f'class="nav-link" href="{out}"', f'class="nav-link active" href="{out}" aria-current="page"')
-    h = head.replace('{{TITLE}}', title).replace('{{DESC}}', desc)
-    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=2"></script>\n  <script src="studio.js?v=1"></script>\n  ', 'book': '<script src="book.js?v=2"></script>\n  '}.get(key, ''))
+    h = head.replace('{{TITLE}}', title).replace('{{DESC}}', desc).replace('{{BASE}}', BASE).replace('{{FILE}}', '' if out == 'index.html' else out)
+    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=4"></script>\n  <script src="studio.js?v=1"></script>\n  ', 'book': '<script src="book.js?v=4"></script>\n  <script src="edit.js?v=1"></script>\n  '}.get(key, '<script src="edit.js?v=1"></script>\n  '))
     html = f'{h}<body data-page="{key}">\n{t}  <main>\n{page}  </main>\n{foot}'
     (ROOT / out).write_text(html, encoding='utf-8')
     print('wrote', out)

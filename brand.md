@@ -37,7 +37,7 @@ Logo files:
 
 ## Always
 - Keep the logo in the menu.
-- All site text in English.
+- Site text in English and Swedish, chosen with the flags in the header. Beats aim for a global audience, studio bookings are mostly Swedish. The Studio panel stays in English.
 
 ## Never
 - Never put Ryan's portrait on covers or cards.

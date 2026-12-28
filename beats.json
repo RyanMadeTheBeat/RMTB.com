@@ -14,20 +14,6 @@
     "audioUrl": "previews/rmtb-1.mp3"
   },
   {
-    "id": "house-beat-1-mix-4",
-    "title": "House Beat #1",
-    "bpm": 92,
-    "key": "Bm",
-    "genre": "House",
-    "mood": "",
-    "price": 299,
-    "plays": "0",
-    "cover": "art-dusk",
-    "label": "NEW",
-    "featured": true,
-    "audioUrl": "previews/house-beat-1-mix-4.mp3"
-  },
-  {
     "id": "gta-beat-2",
     "title": "GTA Beat #2",
     "bpm": 96,

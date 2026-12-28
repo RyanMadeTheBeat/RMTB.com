@@ -1,5 +1,4 @@
 -- Ryan Made The Beat: step 1, admin access and studio bookings.
--- Paste everything into Supabase > SQL Editor and run it once.
 
 create table public.admins (user_id uuid primary key references auth.users(id) on delete cascade);
 
