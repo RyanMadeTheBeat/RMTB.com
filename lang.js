@@ -111,8 +111,9 @@ function setLang(next){
  /* One lightning strike: the browser holds a still of the old page, and the new one opens up along the bolt. */
  const light=document.createElement('div');light.className='lang-light';light.setAttribute('aria-hidden','true');light.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none"><g class="b-glow"><path d="M55 0 L50 11 L53.5 19 L47 33 L52 42 L45.5 57 L50 66 L44 83 L47.5 100"/><path d="M55 0 L50 11 L53.5 19 L47 33 L52 42 L45.5 57 L50 66 L44 83 L47.5 100"/><path d="M55 0 L50 11 L53.5 19 L47 33 L52 42 L45.5 57 L50 66 L44 83 L47.5 100"/><path d="M55 0 L50 11 L53.5 19 L47 33 L52 42 L45.5 57 L50 66 L44 83 L47.5 100"/><path d="M55 0 L50 11 L53.5 19 L47 33 L52 42 L45.5 57 L50 66 L44 83 L47.5 100"/><path d="M55 0 L50 11 L53.5 19 L47 33 L52 42 L45.5 57 L50 66 L44 83 L47.5 100"/></g><g class="b-halo"><path d="M55 0 L50 11 L53.5 19 L47 33 L52 42 L45.5 57 L50 66 L44 83 L47.5 100"/><path class="twig" d="M47 33 L40 42 L42 49 L34 60 L35.5 66 L30 74 M52 42 L59 51 L57 57 L65 69 L64 75 L69 84 M50 11 L43 18 L44 23 L38 30 M45.5 57 L39 69 L40.5 75 L36 85"/></g><g class="b-core"><path d="M55 0 L50 11 L53.5 19 L47 33 L52 42 L45.5 57 L50 66 L44 83 L47.5 100"/><path class="twig" d="M47 33 L40 42 L42 49 L34 60 L35.5 66 L30 74 M52 42 L59 51 L57 57 L65 69 L64 75 L69 84 M50 11 L43 18 L44 23 L38 30 M45.5 57 L39 69 L40.5 75 L36 85"/></g></svg>';
  document.querySelectorAll('.lang-light').forEach(e=>e.remove());const glow=light.cloneNode();glow.classList.add('lang-glow');
+ document.documentElement.classList.add('lang-strike');
  const move=document.startViewTransition(async()=>{if(langNext!==next)return;swap();document.body.append(glow,light);await new Promise(r=>setTimeout(r))});
- move.ready.catch(()=>{});move.finished.finally(()=>{light.remove();glow.remove()})
+ move.ready.catch(()=>{});move.finished.finally(()=>{light.remove();glow.remove();if(!document.querySelector('.lang-light'))document.documentElement.classList.remove('lang-strike')})
 }
 /* Keeps the page still when the language changes: every text gets the room its longer version needs.
    Both languages are measured in one go, before the browser draws anything. */
