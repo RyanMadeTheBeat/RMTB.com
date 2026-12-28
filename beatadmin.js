@@ -5,6 +5,8 @@ async function openSong(file){const buf=await new OfflineAudioContext(2,1,CLIP_R
 /* Loudness per half second, used for the picture and to suggest the strongest part. */
 function songLevels(buf){const step=Math.round(buf.sampleRate/2),ch=buf.getChannelData(0),out=[];for(let i=0;i<ch.length;i+=step){let sum=0,n=0;for(let k=i;k<Math.min(ch.length,i+step);k+=16){sum+=ch[k]*ch[k];n++}out.push(Math.sqrt(sum/n))}return out}
 function strongestStart(levels,duration){const w=CLIP_SECONDS*2,last=Math.floor(Math.max(0,duration-CLIP_SECONDS));let best=0,top=-1;for(let s=0;s<=last;s++){let sum=0;for(let i=s*2;i<s*2+w;i++)sum+=levels[i]||0;if(sum>top*1.001){top=sum;best=s}}return best}
+function drawSong(cv,levels,duration,start,height){const w=cv.width=Math.max(100,cv.clientWidth)*2,h=cv.height=height*2,c=cv.getContext('2d'),n=Math.min(levels.length,Math.floor(w/8)),max=Math.max(...levels)||1;for(let i=0;i<n;i++){const t=i/n*duration,b=Math.max(4,levels[Math.floor(i/n*levels.length)]/max*h);c.fillStyle=t>=start&&t<start+CLIP_SECONDS?'#4169ff':'#4a4f5e';c.fillRect(i*w/n,(h-b)/2,Math.max(2,w/n-3),b)}}
+const createBeat=item=>addBeat({...item,id:`${item.title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'beat'}-${crypto.randomUUID().slice(0,6)}`});
 async function cutClip(buf,start){
  await loadScript('assets/vendor/lamejs-1.2.7.js');
  const rate=buf.sampleRate,from=Math.floor(start*rate),n=Math.min(buf.length-from,CLIP_SECONDS*rate),fadeIn=Math.min(n/2,rate*.02),fadeOut=Math.min(n/2,rate*1.2);
@@ -14,13 +16,13 @@ async function cutClip(buf,start){
  const end=enc.flush();if(end.length)parts.push(new Uint8Array(end));return new Blob(parts,{type:'audio/mpeg'})
 }
 let clipCtx,clipSource;
-function stopClip(){if(clipSource){clipSource.onended=null;try{clipSource.stop()}catch{}clipSource=null}const b=$('#clip-play');if(b)b.textContent='Listen to the clip'}
+function stopClip(){stopBatchAudio();if(clipSource){clipSource.onended=null;try{clipSource.stop()}catch{}clipSource=null}const b=$('#clip-play');if(b)b.textContent='Listen to the clip'}
 
 function renderBeatPanel(host){
  stopClip();
  const live=beats.filter(b=>b.status==='live').length;
- host.innerHTML=`<div class="admin-section-head"><div><h3>Beat library</h3><p>${live} live, ${beats.length-live} hidden. The order here is the order in the store.</p></div><button class="admin-action" id="new-beat">ADD BEAT</button></div><div id="beat-form-wrap"></div><ul class="beat-list">${beats.map((b,i)=>{const id=escapeHtml(b.id),t=escapeHtml(b.title);return `<li class="admin-card beat-row"><button type="button" class="beat-thumb" style="background-image:url('${beatCover(b)}')" ${b.audioUrl?`data-play="${id}" aria-label="Play ${t}"`:`disabled aria-label="${t} has no preview"`}>${b.audioUrl?ICON_PLAY:''}</button><div class="beat-info"><b>${t}</b><span>${escapeHtml(b.genre)} · ${b.bpm} BPM · ${escapeHtml(b.key)} · ${fmt(b.price)}</span><span class="beat-state" data-live="${b.status==='live'}">${b.status==='live'?'Live':'Hidden'}${b.featured?' · On the home page':''}</span></div><div class="beat-actions" data-id="${id}"><button type="button" class="plain-button" data-do="up" aria-label="Move ${t} up" ${i?'':'disabled'}>↑</button><button type="button" class="plain-button" data-do="down" aria-label="Move ${t} down" ${i<beats.length-1?'':'disabled'}>↓</button><button type="button" class="plain-button" data-do="edit">Edit</button><button type="button" class="plain-button" data-do="toggle">${b.status==='live'?'Hide':'Publish'}</button><button type="button" class="plain-button" data-do="remove">Remove</button></div></li>`}).join('')||'<li class="empty-state">No beats yet. Add your first one.</li>'}</ul>`;
- $('#new-beat').onclick=()=>showBeatForm();
+ host.innerHTML=`<div class="admin-section-head"><div><h3>Beat library</h3><p>${live} live, ${beats.length-live} hidden. The order here is the order in the store.</p></div><button class="admin-action" id="new-beat">ADD ONE BEAT</button></div><div id="beat-form-wrap"></div><div id="beat-batch"></div><ul class="beat-list">${beats.map((b,i)=>{const id=escapeHtml(b.id),t=escapeHtml(b.title);return `<li class="admin-card beat-row"><button type="button" class="beat-thumb" style="background-image:url('${beatCover(b)}')" ${b.audioUrl?`data-play="${id}" aria-label="Play ${t}"`:`disabled aria-label="${t} has no preview"`}>${b.audioUrl?ICON_PLAY:''}</button><div class="beat-info"><b>${t}</b><span>${escapeHtml(b.genre)} · ${b.bpm} BPM · ${escapeHtml(b.key)} · ${fmt(b.price)}</span><span class="beat-state" data-live="${b.status==='live'}">${b.status==='live'?'Live':'Hidden'}${b.featured?' · On the home page':''}</span></div><div class="beat-actions" data-id="${id}"><button type="button" class="plain-button" data-do="up" aria-label="Move ${t} up" ${i?'':'disabled'}>↑</button><button type="button" class="plain-button" data-do="down" aria-label="Move ${t} down" ${i<beats.length-1?'':'disabled'}>↓</button><button type="button" class="plain-button" data-do="edit">Edit</button><button type="button" class="plain-button" data-do="toggle">${b.status==='live'?'Hide':'Publish'}</button><button type="button" class="plain-button" data-do="remove">Remove</button></div></li>`}).join('')||'<li class="empty-state">No beats yet. Add your first one.</li>'}</ul>`;
+ $('#new-beat').onclick=()=>showBeatForm();renderBatch();
  $('.beat-list').onclick=async e=>{
   const btn=e.target.closest('[data-do]');if(!btn)return;
   const id=btn.parentElement.dataset.id,b=beats.find(x=>x.id===id),act=btn.dataset.do;
@@ -47,7 +49,7 @@ function showBeatForm(beat){
  <p role="alert" id="beat-note"></p><div class="form-actions"><button type="button" class="plain-button" id="cancel-beat">Cancel</button><button class="plain-button" value="draft">Save hidden</button><button class="admin-action" value="live">${beat?.status==='live'?'SAVE CHANGES':'PUBLISH BEAT'}</button></div></form>`;
  const f=$('#beat-form'),range=$('#clip-start'),cv=$('#clip-wave'),note=$('#beat-note'),buttons=[...f.querySelectorAll('.form-actions button')];
  const busy=(on,msg='')=>{buttons.forEach(b=>b.disabled=on);note.textContent=msg};
- const draw=()=>{const w=cv.width=Math.max(200,cv.clientWidth)*2,h=cv.height=144,c=cv.getContext('2d'),n=Math.min(levels.length,Math.floor(w/8)),max=Math.max(...levels)||1,len=Math.min(CLIP_SECONDS,song.duration);for(let i=0;i<n;i++){const t=i/n*song.duration,l=levels[Math.floor(i/n*levels.length)]/max,b=Math.max(4,l*h);c.fillStyle=t>=start&&t<start+len?'#4169ff':'#4a4f5e';c.fillRect(i*w/n,(h-b)/2,Math.max(2,w/n-3),b)}$('#clip-label').textContent=`The clip starts at ${fmtTime(start)} and ends at ${fmtTime(start+len)}`;range.setAttribute('aria-valuetext',fmtTime(start))};
+ const draw=()=>{const len=Math.min(CLIP_SECONDS,song.duration);drawSong(cv,levels,song.duration,start,72);$('#clip-label').textContent=`The clip starts at ${fmtTime(start)} and ends at ${fmtTime(start+len)}`;range.setAttribute('aria-valuetext',fmtTime(start))};
  const move=s=>{start=Math.min(Number(range.max),Math.max(0,Math.round(s)));range.value=start;stopClip();draw()};
  f.audio.onchange=async()=>{
   const file=f.audio.files[0],turn=++ready;stopClip();song=null;$('#clip-tools').hidden=true;if(!file){busy(false);return}
@@ -70,7 +72,7 @@ function showBeatForm(beat){
    if(f.cover.files[0])cover=await uploadMedia(f.cover.files[0]);
    const item={title:text('title'),genre:text('genre'),bpm:Number(f.bpm.value),key:text('key'),price:Number(f.price.value),mood:text('mood'),label:f.label.value,featured:f.featured.checked,status,audioUrl,cover};
    if(beat){const n=await updateBeat(beat.id,fromBeat(item));beats=beats.map(b=>b.id===n.id?n:b)}
-   else{const slug=item.title.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'beat';beats=[await addBeat({...item,id:`${slug}-${crypto.randomUUID().slice(0,6)}`,position:Math.min(0,...beats.map(b=>b.position))-1}),...beats]}
+   else beats=[await createBeat({...item,position:Math.min(0,...beats.map(b=>b.position))-1}),...beats];
    done=true;if(beat&&fresh){wavePeaks.delete(beat.id);if(nowPlaying?.id===beat.id)$('#player-close').click();dropMedia(beat.audioUrl)}
    if(activePanel==='beats')renderBeatPanel($('#admin-content'));showToast(status==='live'?'Live in the store.':'Saved. Only you can see it.')
   }catch(err){console.error(err);if(fresh&&!done)dropMedia(fresh);busy(false,'Could not save. Check your connection and try again.')}
