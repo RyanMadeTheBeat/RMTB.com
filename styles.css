@@ -253,8 +253,8 @@ body :is(.hero h1,.page-intro h1,.about-hero h1,.section h2,.about-body h2,.mani
 .button.hero-cta:hover{background:#5c7fff}
 .hero-actions .text-link{border:0;color:#f4f4f1;font:800 21px/1 'Barlow Condensed',sans-serif;letter-spacing:.03em;text-transform:uppercase;min-height:44px;display:inline-flex;align-items:center;gap:10px}
 .hero-actions .text-link:hover{color:#8fa7ff}
-.hero-facts{list-style:none;margin:0;padding:22px 0;position:absolute;left:var(--gutter);right:var(--gutter);bottom:0;z-index:2;border-top:1px solid #ffffff3d;display:flex;justify-content:space-between;gap:24px;font:700 21px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#f4f4f1}
-.hero-facts b{color:#7f9aff;font-weight:900;font-size:30px;margin-right:8px}
+.hero-facts{list-style:none;margin:0;padding:20px 0 24px;position:absolute;left:var(--gutter);right:var(--gutter);bottom:0;z-index:2;border-top:1px solid #ffffff3d;display:flex;justify-content:space-between;gap:24px;font:700 21px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#f4f4f1}
+.hero-facts b{color:#7f9aff;font-weight:900;font-size:30px;margin-right:8px;vertical-align:-3.15px}
 .listen-pill{position:fixed;right:0;bottom:28px;z-index:20;background:var(--acid);color:#fff;border:0;border-radius:99px 0 0 99px;min-height:50px;padding:0 24px;display:flex;align-items:center;gap:10px;font:800 18px/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;text-transform:uppercase}
 .listen-pill[hidden],body:has(.player-bar.visible) .listen-pill{display:none}
 .listen-pill .i{width:16px;height:16px}
@@ -265,7 +265,7 @@ body :is(.hero h1,.page-intro h1,.about-hero h1,.section h2,.about-body h2,.mani
  .hero h1{font-size:clamp(56px,17.5vw,104px);margin-bottom:18px}
  .hero-lede{font-size:16px;max-width:none}
  .hero-actions{gap:24px;margin-top:22px}
- .hero-facts{position:relative;left:auto;right:auto;margin:0 22px;flex-direction:column;gap:10px;font-size:18px}.hero-facts b{font-size:22px}
+ .hero-facts{position:relative;left:auto;right:auto;margin:0 22px;flex-direction:column;gap:10px;font-size:18px}.hero-facts b{font-size:22px;vertical-align:-1.4px}
 }
 /* ==== News posts ==== */
 .journal-image.has-cover{position:relative;overflow:hidden;background:#101114}
@@ -521,3 +521,19 @@ html .hero h1{line-height:1.12;letter-spacing:.004em}
 .edit-lang{display:flex;flex:none;gap:2px;padding:2px;border:1px solid #3a3c44;border-radius:11px}.edit-bar .edit-lang [aria-pressed="true"]{background:#f4f4f1;color:#0c0d10;font-weight:600}
 .is-editing .added-block[data-type=text]{cursor:text}
 .edit-bar .is-main{position:sticky;right:0;box-shadow:-10px 0 14px #191b20}
+/* ==== Language change: one lightning strike, no flicker. Only finished pictures move, so it stays light. ==== */
+.lang-light{position:fixed;inset:0;z-index:90;pointer-events:none;view-transition-name:lang-light;animation:light-out 1s linear both}
+.lang-glow{z-index:89;view-transition-name:lang-glow;background:radial-gradient(ellipse 60% 75% at 50% 40%,#4169ff66,#4169ff24 50%,#4169ff00 85%)}
+.lang-light svg{display:block;width:100%;height:100%;overflow:visible}.lang-light path{fill:none;stroke-linejoin:bevel;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.b-glow path{stroke:#4169ff;stroke-opacity:.045;stroke-linejoin:round;stroke-width:104}.b-glow path:nth-child(2){stroke-width:84}.b-glow path:nth-child(3){stroke-width:66}.b-glow path:nth-child(4){stroke-width:50}.b-glow path:nth-child(5){stroke-width:36}.b-glow path:nth-child(6){stroke-width:25}.b-halo path{stroke:#5c80ff;stroke-opacity:.6;stroke-width:16}.b-halo .twig{stroke-opacity:.35;stroke-width:8}.b-core path{stroke:#dfe7ff;stroke-width:5}.b-core .twig{stroke:#c9d5ff;stroke-width:2}
+@keyframes light-out{0%,86%{opacity:1}90%,100%{opacity:0}}
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){animation:lang-open .72s cubic-bezier(.6,0,.2,1) .2s both}
+::view-transition-group(lang-light){animation:bolt-strike .17s cubic-bezier(.5,0,.9,.6) both,bolt-fade .55s ease-out .3s forwards}
+::view-transition-new(lang-light),::view-transition-new(lang-glow){animation:none}
+::view-transition-group(lang-glow){animation:glow-in .17s ease-out both,bolt-fade .6s ease-out .3s forwards}
+@keyframes glow-in{from{opacity:0}}
+@keyframes lang-open{from{clip-path:polygon(55% 0%,50% 11%,53.5% 19%,47% 33%,52% 42%,45.5% 57%,50% 66%,44% 83%,47.5% 100%,47.5% 100%,44% 83%,50% 66%,45.5% 57%,52% 42%,47% 33%,53.5% 19%,50% 11%,55% 0%)}to{clip-path:polygon(-7% 0%,-12% 11%,-8.5% 19%,-15% 33%,-10% 42%,-16.5% 57%,-12% 66%,-18% 83%,-14.5% 100%,109.5% 100%,106% 83%,112% 66%,107.5% 57%,114% 42%,109% 33%,115.5% 19%,112% 11%,117% 0%)}}
+@keyframes bolt-strike{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+@keyframes bolt-fade{to{opacity:0}}
