@@ -83,7 +83,7 @@ function trNode(node){
 function applyLang(){
  if(document.body.dataset.page==='studio')LANG='en';
  document.documentElement.lang=LANG;
- const walk=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT,n=>/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.tagName)?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT);
+ const walk=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT,n=>/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.tagName)||n.parentNode.closest('.both')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT);
  while(walk.nextNode())trNode(walk.currentNode);
  document.querySelectorAll('[placeholder],[aria-label],[alt],meta[name="description"]').forEach(el=>['placeholder','aria-label','alt','content'].forEach(a=>{const n=el.getAttributeNode(a);if(n)trNode(n)}));
  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)))
