@@ -77,7 +77,20 @@ async function renderJournal(){
  const live=posts.filter(p=>p.status!=='draft');
  for(const [host,list] of [[$('#home-journal'),live.slice(0,3)],[$('#journal-grid'),live]])if(host){host.innerHTML=(await Promise.all(list.map(card))).join('');await hydrateMedia(host)}
 }
-function renderCart(){const count=cart.length,landed=Math.max(0,count-onTheWay);$('#cart-count').textContent=landed;$('#cart-float b').textContent=landed;$('#cart-float').classList.toggle('has-beats',count>0);$$('[data-buy]').forEach(x=>x.classList.toggle('in-cart',cart.some(c=>c.beatId===x.dataset.buy&&c.license===(x.dataset.kind==='0'?'Commercial':'Exclusive'))));$('#drawer-count').textContent=`(${count})`;$('#cart-empty').style.display=count?'none':'grid';$('#cart-summary').style.display=count?'block':'none';$('#cart-items').innerHTML=cart.map((item,i)=>{const b=beats.find(x=>x.id===item.beatId)||item.beat;return `<div class="cart-row"><div ${coverAttrs(b,'cart-thumb')}></div><div class="cart-row-main"><b>${escapeHtml(b.title)}</b><small>${licenseInfo(item.license)}</small><div class="cart-row-bottom"><span>${fmt(item.price)}</span><button data-remove="${i}">${tr('Remove')}</button></div></div></div>`}).join('');const prices=cart.map(i=>i.price);$('#cart-subtotal').textContent=fmtTotal(prices);$('#cart-money').textContent=moneyNote(prices)}
+/* Scoreboard on the Beats page: beats in the store, time left of the preview, beats in the cart. Digits have seven parts, like in an arena. */
+const SEGMENTS=['M4 0H20L16 4H8Z','M21 1V17L19 19L17 16V5Z','M21 23V39L17 35V24L19 21Z','M4 40H20L16 36H8Z','M3 23V39L7 35V24L5 21Z','M3 1V17L5 19L7 16V5Z','M6 20L8 18H16L18 20L16 22H8Z'],DIGITS=['012345','12','01346','01236','1256','02356','023456','012','0123456','012356'],scored={};
+function score(name,text){
+ const box=$(`[data-score=${name}]`);if(!box||scored[name]===text)return;const before=scored[name];scored[name]=text;
+ if(box.children.length!==text.length)box.innerHTML=[...text].map(c=>c===':'?'<svg viewBox="0 0 6 40"><path class="on" d="M1 11h4v4H1z"/><path class="on" d="M1 25h4v4H1z"/></svg>':`<svg viewBox="2 0 20 40">${SEGMENTS.map(d=>`<path d="${d}"/>`).join('')}</svg>`).join('');
+ [...text].forEach((c,i)=>{if(c!==':')box.children[i].querySelectorAll('path').forEach((p,k)=>p.classList.toggle('on',DIGITS[c].includes(k)))});
+ if(name==='cart'&&before!=null&&Number(text)>Number(before)){box.classList.add('is-scored');clearTimeout(scored.rest);scored.rest=setTimeout(()=>box.classList.remove('is-scored'),220)}
+}
+const twoDigits=n=>String(n).padStart(2,'0');
+function renderBoard(landed=cart.length-onTheWay){
+ if(!$('#scoreboard'))return;score('beats',twoDigits(beats.length));score('cart',twoDigits(Math.max(0,landed)));
+ score('clock',fmtTime(Math.ceil(nowPlaying?trackLength()-player.currentTime:30)))
+}
+function renderCart(){const count=cart.length,landed=Math.max(0,count-onTheWay);$('#cart-count').textContent=landed;$('#cart-float b').textContent=landed;renderBoard(landed);$('#cart-float').classList.toggle('has-beats',count>0);$$('[data-buy]').forEach(x=>x.classList.toggle('in-cart',cart.some(c=>c.beatId===x.dataset.buy&&c.license===(x.dataset.kind==='0'?'Commercial':'Exclusive'))));$('#drawer-count').textContent=`(${count})`;$('#cart-empty').style.display=count?'none':'grid';$('#cart-summary').style.display=count?'block':'none';$('#cart-items').innerHTML=cart.map((item,i)=>{const b=beats.find(x=>x.id===item.beatId)||item.beat;return `<div class="cart-row"><div ${coverAttrs(b,'cart-thumb')}></div><div class="cart-row-main"><b>${escapeHtml(b.title)}</b><small>${licenseInfo(item.license)}</small><div class="cart-row-bottom"><span>${fmt(item.price)}</span><button data-remove="${i}">${tr('Remove')}</button></div></div></div>`}).join('');const prices=cart.map(i=>i.price);$('#cart-subtotal').textContent=fmtTotal(prices);$('#cart-money').textContent=moneyNote(prices)}
 /* New currency or new rate: draw every price again. */
 function redrawPrices(){renderBeats();renderCart();fillCurrencyMenus();if(nowPlaying)showTrack(nowPlaying);if($('#checkout-modal').classList.contains('open'))openCheckout()}
 /* A falling star: it shoots from the pointer to the cart in a straight line and drops a few sparks. Only transform and opacity move.
@@ -189,7 +202,7 @@ function openPlayer(id){
  playPreview()
 }
 function playPreview(){if(nowPlaying)player.play().catch(e=>{if(e.name==='NotAllowedError'){setPlaying(false);showToast(tr('Press play to start the preview.'))}})}
-function stopPreview(){player.pause();nowPlaying=null;setPlaying(false)}
+function stopPreview(){player.pause();nowPlaying=null;setPlaying(false);renderBoard()}
 function togglePreview(){if(!nowPlaying)return;if(player.paused)playPreview();else player.pause()}
 function stepTrack(n){const q=queue(),at=q.findIndex(b=>b.id===nowPlaying?.id);if(!q.length)return;const next=q[(at+n+q.length)%q.length];if(next.id===nowPlaying?.id){player.currentTime=0;playPreview()}else openPlayer(next.id)}
 const trackLength=()=>isFinite(player.duration)&&player.duration>0?player.duration:30;
@@ -202,7 +215,7 @@ async function loadWave(b){
   for(let i=0;i<WAVE_BARS;i++){let sum=0;for(let k=i*size;k<(i+1)*size;k+=4)sum+=ch[k]*ch[k];raw.push(Math.sqrt(sum/(size/4)))}
   const max=Math.max(...raw)||1,min=Math.min(...raw),peaks=raw.map(v=>.14+.86*Math.pow((v-min*.7)/(max-min*.7||1),1.3));wavePeaks.set(b.id,peaks);if(nowPlaying===b){drawWave(peaks);updateWave()}}catch(e){console.warn('Waveform not drawn',e)}
 }
-function updateWave(){const dur=trackLength(),cur=nowPlaying?player.currentTime:0,at=WAVE_BARS*cur/dur;$$('.wave-bar').forEach((el,i)=>el.style.setProperty('--p',Math.min(1,Math.max(0,at-i)).toFixed(2)));$('#player-now').textContent=fmtTime(cur);$('#player-end').textContent=fmtTime(dur);const w=$('#player-wave');w.setAttribute('aria-valuemax',Math.round(dur));w.setAttribute('aria-valuenow',Math.round(cur));w.setAttribute('aria-valuetext',`${fmtTime(cur)} / ${fmtTime(dur)}`)}
+function updateWave(){renderBoard();const dur=trackLength(),cur=nowPlaying?player.currentTime:0,at=WAVE_BARS*cur/dur;$$('.wave-bar').forEach((el,i)=>el.style.setProperty('--p',Math.min(1,Math.max(0,at-i)).toFixed(2)));$('#player-now').textContent=fmtTime(cur);$('#player-end').textContent=fmtTime(dur);const w=$('#player-wave');w.setAttribute('aria-valuemax',Math.round(dur));w.setAttribute('aria-valuenow',Math.round(cur));w.setAttribute('aria-valuetext',`${fmtTime(cur)} / ${fmtTime(dur)}`)}
 function bindPlayer(){
  player.addEventListener('timeupdate',updateWave);player.addEventListener('loadedmetadata',updateWave);
  player.addEventListener('playing',()=>{trackErrors=0;setPlaying(true)});player.addEventListener('pause',()=>setPlaying(false));
