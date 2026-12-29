@@ -19,3 +19,7 @@ English is written in the pages and scripts. The Swedish for each text is in `la
 ## Studio and database
 
 Log in at `studio.html`. Beats, website texts, news, images, covers and bookings are stored in Supabase and go live when saved. The database structure is in `supabase/migrations`; apply changes with `supabase db push`. `cloud.js` holds the project address and the publishable key, which may be public. Never put the secret key in this project.
+
+## Beat links and search
+
+Every beat has its own page, `beat.html?b=<id>`, with a share button. `python3 tools/build_pages.py` also refreshes `sitemap.xml` with every live beat; run it after adding beats.

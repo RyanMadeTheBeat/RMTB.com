@@ -10,8 +10,10 @@ const SV={
  'New beats, sessions and updates from the studio.':'Nya beats, sessions och uppdateringar från studion.',
  'About | Ryan Made The Beat':'Om | Ryan Made The Beat',
  'Meet Ryan, the producer behind Ryan Made The Beat.':'Lär känna Ryan, producenten bakom Ryan Made The Beat.',
- 'Book a session | Ryan Made The Beat':'Boka studiotid | Ryan Made The Beat',
- 'Book a studio session or start a project with Ryan.':'Boka en studiosession eller starta ett projekt med Ryan.',
+ 'Studio session in Kungälv | Ryan Made The Beat':'Musikstudio i Kungälv, boka studiotid | Ryan Made The Beat',
+ 'Book a studio session with producer Ryan in Kungälv, near Gothenburg, or start a full production.':'Boka studiotid med producenten Ryan i Kungälv, nära Göteborg, eller starta en hel produktion.',
+ 'Listen to this beat and choose a license for your release.':'Lyssna på beatet och välj licens till din release.',
+ 'This beat is not in the store.':'Det här beatet finns inte i butiken.','Share this beat':'Dela beatet','Link copied.':'Länken är kopierad.','More beats':'Fler beats','{genre} beat, {bpm} BPM':'{genre}-beat, {bpm} BPM','Listen to {title}, a {genre} beat at {bpm} BPM by Ryan Made The Beat.':'Lyssna på {title}, ett {genre}-beat i {bpm} BPM av Ryan Made The Beat.',
  // Header, footer, player
  'The beat library is open':'Beatbiblioteket är öppet','Explore':'Upptäck','Home':'Hem','News':'Nyheter','About':'Om','Book':'Boka','Cart':'Varukorg',
  'Main navigation':'Huvudmeny','Language':'Språk','Search beats':'Sök beats','View cart':'Visa varukorgen','Open menu':'Öppna menyn','Close menu':'Stäng menyn','Close':'Stäng','Ryan Made The Beat home':'Ryan Made The Beat, startsida',
@@ -99,6 +101,13 @@ function applyLang(){
  document.querySelectorAll('[placeholder],[aria-label],[alt],meta[name="description"]').forEach(el=>['placeholder','aria-label','alt','content'].forEach(a=>{const n=el.getAttributeNode(a);if(n)trNode(n)}));
  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)))
 }
+/* The address search engines should keep for this page. A ?lang=sv link is its own Swedish version. */
+(()=>{
+ const og=document.querySelector('meta[property="og:url"]'),q=new URLSearchParams(location.search),beat=q.get('b');if(!og||document.querySelector('meta[name=robots]'))return;
+ const make=l=>{const p=[beat&&og.content.endsWith('beat.html')&&'b='+encodeURIComponent(beat),l&&'lang='+l].filter(Boolean).join('&');return og.content+(p?'?'+p:'')};
+ const add=(rel,href,lang)=>{const e=document.createElement('link');e.rel=rel;e.href=href;if(lang)e.hreflang=lang;document.head.append(e)};
+ add('canonical',make(q.get('lang')==='sv'?'sv':''));add('alternate',make(''),'en');add('alternate',make('sv'),'sv');add('alternate',make(''),'x-default')
+})();
 let langNext=LANG;
 function setLang(next){
  if(!isLang(next))return;

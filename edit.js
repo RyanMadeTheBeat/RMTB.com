@@ -73,7 +73,7 @@ addEventListener('pointerdown',e=>{if(e.button||!(document.body.classList.contai
 const signedIn=()=>{try{return !!localStorage.getItem('sb-'+new URL(CLOUD.url).hostname.split('.')[0]+'-auth-token')}catch{return false}},PEEK='ryanbeats-peek';
 const recall=()=>{try{const v=JSON.parse(sessionStorage.getItem(PEEK));sessionStorage.removeItem(PEEK);return v?.page===page?v:null}catch{return null}};
 const jump=(to,v)=>{sessionStorage.setItem(PEEK,JSON.stringify({page,...v}));location.href=to};
-const here=()=>location.pathname.split('/').pop()||'index.html';
+const here=()=>location.pathname.split('/').pop()||'index.html',beatId=new URLSearchParams(location.search).get('b'),keepBeat=beatId?'&b='+encodeURIComponent(beatId):'';
 /* Which text was clicked, remembered by its words and its place in line, since the page may settle a little differently in the editor. */
 const wordsIn=box=>{const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);while(w.nextNode())if(langSource.has(w.currentNode))return langSource.get(w.currentNode).trim()};
 function spotAt(e){
@@ -88,9 +88,9 @@ if(!editing&&page!=='studio'&&page!=='admin'){
  addEventListener('keyup',e=>{if(e.key==='Alt'&&wait)stop()});addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);
  for(const type of ['mousedown','click'])addEventListener(type,e=>{
   if(!hint)return;e.preventDefault();e.stopImmediatePropagation();if(type!=='click')return;
-  const own=e.target.closest('[data-key]')||!e.target.closest('.topbar,.announcement,.ticker,.buy,form,.site-footer')&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.key)||null,card=!e.target.closest('.buy')&&e.target.closest('.track-card,.journal-card,.featured-grid,.beat-grid');
+  const own=e.target.closest('[data-key]')||!e.target.closest('.topbar,.announcement,.ticker,.buy,form,.site-footer')&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.key)||null,card=!e.target.closest('.buy')&&e.target.closest('.track-card,.journal-card,.featured-grid,.beat-grid,.beat-page');
   if(card){location.href='studio.html?panel='+(card.matches('.journal-card')?'news':'beats');return}
-  jump(here()+'?edit&lang='+LANG,{y:scrollY,key:own?.dataset.key,top:own?.getBoundingClientRect().top,spot:own?null:spotAt(e)})
+  jump(here()+'?edit&lang='+LANG+keepBeat,{y:scrollY,key:own?.dataset.key,top:own?.getBoundingClientRect().top,spot:own?null:spotAt(e)})
  },true);
  const back=recall();if(back?.back){const go=()=>scrollTo({top:back.y,behavior:'instant'});go();addEventListener('load',go,{once:true});afterApply=()=>{afterApply=null;go()}}
 }else if(editing)peeked=recall();
@@ -163,7 +163,7 @@ function startEditing(d,fromLocal){
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
  begin();openWords();
  if(peeked){
-  const close=bar.querySelector('a');close.href=here()+'?lang='+LANG;close.addEventListener('click',()=>{close.href=here()+'?lang='+LANG;sessionStorage.setItem(PEEK,JSON.stringify({page,back:true,y:scrollY}))});
+  const close=bar.querySelector('a');close.href=here()+'?lang='+LANG+keepBeat;close.addEventListener('click',()=>{close.href=here()+'?lang='+LANG+keepBeat;sessionStorage.setItem(PEEK,JSON.stringify({page,back:true,y:scrollY}))});
   const el=peeked.key&&nodes.get(peeked.key),go=()=>scrollTo({top:el?scrollY+el.getBoundingClientRect().top-peeked.top:peeked.y,behavior:'instant'});go();
   const list=peeked.spot?document.querySelectorAll(peeked.spot.q):[],spot=el||list[peeked.spot?.n]||list[0];if(spot){if(spot.isContentEditable)spot.focus({preventScroll:true});if(el)select(el)}
   document.fonts.ready.then(go)
