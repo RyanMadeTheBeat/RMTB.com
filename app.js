@@ -55,6 +55,17 @@ function stampMarkup(b,small){
  const n=stampNumber(b),ink=stampInk(n),shape=STAMP_SHAPES[n%6](b.title,beatFacts(b),ink,small?'#1b1d24':'#14161c','RYAN MADE THE BEAT');
  return `<svg class="stamp${small?' is-small':''}" viewBox="-150 -133 300 266" aria-hidden="true"><g transform="rotate(${STAMP_TILT[n%5]})">${shape}</g></svg>`
 }
+/* The stamp on the home page is made from the headline, one row for each part, so it follows the language and every edit. The headline itself stays in the page for Google and screen readers. */
+function heroStamp(){
+ const h1=$('#home-view h1'),host=$('#hero-stamp');if(!h1||!host)return;
+ if(host.dataset.on)return;host.dataset.on=1;const draw=()=>{
+  const rows=h1.textContent.split(/[.,]\s*/).map(x=>x.trim().toUpperCase()).filter(Boolean).slice(0,4),n=rows.length,step=n>3?42:50,ink='#dd4a3e';
+  const fit=rows.map((row,i)=>{const y=(i-(n-1)/2)*step,half=Math.sqrt(Math.max(0,99*99-(Math.abs(y)+step*.36)**2));return {row,y,size:Math.min(n===1?70:step*.98,half*2/letters(row))}});
+  const arc=(id,r,below,size,gap,text)=>`<path id="${id}" d="M${-r},0A${r},${r} 0 0 ${below?0:1} ${r},0" fill="none"/><text font-size="${size}" letter-spacing="${gap}"><textPath href="#${id}" startOffset="50%">${text}</textPath></text>`;
+  host.innerHTML=`<svg viewBox="-160 -160 320 320" fill="${ink}"><g transform="rotate(-9)"><circle r="154" fill="none" stroke="${ink}" stroke-width="5"/><circle r="107" fill="none" stroke="${ink}" stroke-width="2.5"/>${arc('hero-arc-top',119,false,27,3.2,'RYAN MADE THE BEAT')}${arc('hero-arc-low',138,true,24,4.5,'KUNGÄLV · '+(LANG==='sv'?'SVERIGE':'SWEDEN'))}${fit.map(f=>`<text y="${(f.y+f.size*.35).toFixed(1)}" font-size="${f.size.toFixed(1)}">${escapeHtml(f.row)}</text>`).join('')}${fit.slice(1).map(f=>{const y=f.y-step/2,w=Math.sqrt(99*99-y*y)*.88;return `<path d="M${-w.toFixed(0)} ${y}H${w.toFixed(0)}" stroke="${ink}" stroke-width="2"/>`}).join('')}</g></svg>`
+ };
+ draw();new MutationObserver(draw).observe(h1,{childList:true,subtree:true,characterData:true})
+}
 const coverAttrs=(b,extra='')=>`class="${extra} cover-art${ownCover(b)?' custom-cover':''}" style="${ownCover(b)?`background-image:url('${b.cover}')!important`:''}"`;
 const coverInside=(b,small)=>ownCover(b)?'':stampMarkup(b,small);
 /* Google and the lock screen need a picture file, so they get the logo picture. */
@@ -321,7 +332,7 @@ function wirePostAdmin(){
  $$('[data-delete-post]').forEach(button=>button.onclick=async()=>{if(!confirm('Remove this post for good?'))return;try{await removePost(button.dataset.deletePost);posts=posts.filter(p=>p.id!==button.dataset.deletePost);renderAdmin('news');showToast('Post removed.')}catch{showToast('Could not remove the post. Try again.')}});
 }
 function exportOrders(){const rows=[['Order ID','Date','Email','Payment','Status','Amount SEK','VAT status','VAT rate','Licenses'],...orders.map(o=>[o.id,new Date(o.date).toISOString(),o.email,o.method,o.status,o.total,o.taxMode,o.vatRate,o.items.map(i=>`${i.title} (${i.license})`).join('; ')] )],csv=rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(';')).join('\n'),blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ryan-made-the-beat-orders.csv';a.click();URL.revokeObjectURL(a.href)}
-function applySettings(){const lines=String(settings.headline).trim().split(/(?<=[.,])\s+/);if($('#home-view h1'))$('#home-view h1').innerHTML=lines.map(l=>`<span>${escapeHtml(tr(l.replace(/[.,]$/,'')))}${/[.,]$/.test(l)?`<i>${l.slice(-1)}</i>`:''}</span>`).join('');if($('.hero-lede'))$('.hero-lede').textContent=tr(settings.heroCopy);document.documentElement.style.setProperty('--acid',settings.accent);window.applyEdits?.()}
+function applySettings(){const lines=String(settings.headline).trim().split(/(?<=[.,])\s+/);if($('#home-view h1'))$('#home-view h1').innerHTML=lines.map(l=>`<span>${escapeHtml(tr(l.replace(/[.,]$/,'')))}${/[.,]$/.test(l)?`<i>${l.slice(-1)}</i>`:''}</span>`).join('');if($('.hero-lede'))$('.hero-lede').textContent=tr(settings.heroCopy);document.documentElement.style.setProperty('--acid',settings.accent);window.applyEdits?.();heroStamp()}
 /* What can be dragged to a new place: hold Option while signed in, or use the dots with ?edit. Saved as "order" in site_content.
    The last known order is used at once, so nothing moves on the next visit. */
 const SORTS={nav:'.main-nav',cards:'.opp-grid',facts:'.hero-facts',foot:'.footer-links'};
