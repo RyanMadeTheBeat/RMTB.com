@@ -22,9 +22,20 @@ function migrateLegacyCopy(){
 function showToast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800)}
 const PAGE=document.body.dataset.page||'home',PAGE_URLS={home:'index.html',library:'beats.html',news:'news.html',about:'about.html',book:'book.html',admin:'studio.html'};
 function focusSearch(){if(PAGE==='library'){$('#beat-search')?.focus()}else{location.href='beats.html?focus=search'}}
-const DEFAULT_COVER='assets/covers/default-cover.jpg?v=2';
-const beatCover=b=>/^[\w:/.-]+$/.test(b.cover||'')&&b.cover.startsWith(MEDIA_BASE)?b.cover:DEFAULT_COVER;
-const coverAttrs=(b,extra='')=>beatCover(b)===DEFAULT_COVER?`class="${extra} cover-art"`:`class="${extra} cover-art custom-cover" style="background-image:url('${b.cover}')!important"`;
+/* A beat without its own cover gets one of twelve scenes. They are dealt out in the order the beats were added, so twelve in a row are all different. After that the scenes come back in a new crop each round. */
+const CROPS=['','150% 15% 20%','150% 90% 75%','175% 80% 10%','175% 15% 90%'];
+const SCENES=12,ownCover=b=>/^[\w:/.-]+$/.test(b.cover||'')&&b.cover.startsWith(MEDIA_BASE);
+let sceneOf=new Map(),sceneList=null;
+function sceneNumber(b){
+ if(sceneList!==beats){sceneList=beats;sceneOf=new Map(beats.filter(x=>x.status!=='draft').sort((x,y)=>String(x.created).localeCompare(String(y.created))||x.id.localeCompare(y.id)).map((x,i)=>[x.id,i]))}
+ return sceneOf.get(b.id)??[...String(b.id)].reduce((h,c)=>(h*31+c.charCodeAt(0))%997,7)
+}
+const beatCover=b=>ownCover(b)?b.cover:`assets/covers/scenes/${String(sceneNumber(b)%SCENES+1).padStart(2,'0')}.webp`;
+const coverAttrs=(b,extra='')=>`class="${extra} cover-art${ownCover(b)?' custom-cover':''}" style="background-image:url('${beatCover(b)}')!important${ownCover(b)?'':cropOf(b)}"`;
+const cropOf=b=>{const[size,x,y]=CROPS[Math.floor(sceneNumber(b)/SCENES)%CROPS.length].split(' ');return size?`;background-size:${size} auto;background-position:${x} ${y}`:''};
+const COVER_LOGO='<img class="cover-logo" src="assets/brand/rmtb-logo.webp?v=2" width="1200" height="297" alt="" loading="lazy"/>';
+/* The name is set as large as it fits: long names and long words get smaller letters. */
+const titleSize=t=>Math.min(20,172/Math.max(...t.split(/\s+/).map(w=>w.length)),t.length>26?10.5:t.length>16?12.5:20).toFixed(1);
 const beatFacts=b=>`${b.bpm} BPM${b.key?` · ${escapeHtml(b.key)}`:''}`;
 /* Every beat has its own page, to link to from a video or a post. */
 const beatLink=b=>'beat.html?b='+encodeURIComponent(b.id);
@@ -33,7 +44,7 @@ function renderBeatPage(){
  const id=new URLSearchParams(location.search).get('b'),b=beats.find(x=>x.id===id),more=$('#beat-more'),others=beats.filter(x=>x!==b);
  const back=`<a class="beat-back" href="beats.html">← ${tr('All beats')}</a>`;
  if(!b)host.innerHTML=`<div class="beat-gone">${back}<h1>${tr('This beat is not in the store.')}</h1></div>`;
- else host.innerHTML=`<div class="beat-cover cover"><div ${coverAttrs(b)}></div>${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}">${ICON_PLAY}</button>`:''}</div><div class="beat-info">${back}<h1>${escapeHtml(b.title)}</h1><p class="beat-facts">${[escapeHtml(tr(b.genre)),beatFacts(b),b.mood&&escapeHtml(b.mood)].filter(Boolean).join(' · ')}</p>${buyMarkup(b)}<button type="button" class="plain-button beat-share">${tr('Share this beat')}</button></div>`;
+ else host.innerHTML=`<div class="beat-cover cover"><div ${coverAttrs(b)}>${COVER_LOGO}</div><div class="cover-wave" aria-hidden="true"></div>${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}">${ICON_PLAY}</button>`:''}</div><div class="beat-info">${back}<h1>${escapeHtml(b.title)}</h1><p class="beat-facts">${[escapeHtml(tr(b.genre)),beatFacts(b),b.mood&&escapeHtml(b.mood)].filter(Boolean).join(' · ')}</p>${buyMarkup(b)}<button type="button" class="plain-button beat-share">${tr('Share this beat')}</button></div>`;
  more.hidden=!others.length;more.querySelector('h2').textContent=tr('More beats');
  const at=Math.max(0,beats.indexOf(b));more.querySelector('.featured-grid').innerHTML=[...others.slice(at),...others.slice(0,at)].slice(0,4).map(cardMarkup).join('');
  const share=$('.beat-share');if(share)share.onclick=async()=>{const url=new URL(beatLink(b),location.href).href;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:b.title,url})}catch{}return}try{await navigator.clipboard.writeText(url);showToast(tr('Link copied.'))}catch{showToast(url)}};
@@ -51,7 +62,7 @@ function beatHead(b){
  if(b.audioUrl)recording.audio={'@type':'AudioObject',contentUrl:new URL(b.audioUrl,site).href,encodingFormat:'audio/mpeg'};
  data.textContent=JSON.stringify({'@context':'https://schema.org','@graph':[recording,{'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:tr('Beats'),item:site+'beats.html'},{'@type':'ListItem',position:2,name:b.title,item:url}]}]})
 }
-function cardMarkup(b){return `<article class="track-card" data-track="${b.id}"><div class="cover"><div ${coverAttrs(b)}><span class="cover-index">${beatFacts(b)}</span><span class="cover-title">${escapeHtml(b.title)}</span></div>${b.label?`<span class="track-tag">${escapeHtml(tr(b.label))}</span>`:''}<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div><div class="track-meta"><h3><a href="${beatLink(b)}">${escapeHtml(b.title)}</a></h3></div><div class="track-sub"><span>${escapeHtml(tr(b.genre))} · ${beatFacts(b)}</span></div>${buyMarkup(b)}</article>`}
+function cardMarkup(b){return `<article class="track-card" data-track="${b.id}"><div class="cover"><div ${coverAttrs(b)}><span class="cover-index">${beatFacts(b)}</span>${COVER_LOGO}<span class="cover-title" style="--size:${titleSize(b.title)}">${escapeHtml(b.title)}</span></div><div class="cover-wave" aria-hidden="true"></div>${b.label?`<span class="track-tag">${escapeHtml(tr(b.label))}</span>`:''}<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div><div class="track-meta"><h3><a href="${beatLink(b)}">${escapeHtml(b.title)}</a></h3></div><div class="track-sub"><span>${escapeHtml(tr(b.genre))} · ${beatFacts(b)}</span></div>${buyMarkup(b)}</article>`}
 function renderBeats(){renderBeatPage();const featured=beats.filter(b=>b.featured).slice(0,4);if($('#featured-grid'))$('#featured-grid').innerHTML=featured.map(cardMarkup).join('');const genres=['All',...new Set(beats.map(b=>b.genre))],picked=$('.filter-pill.active')?.dataset.genre||'All';if($('#genre-filters'))$('#genre-filters').innerHTML=genres.map(g=>`<button class="filter-pill ${g===picked?'active':''}" data-genre="${escapeHtml(g)}">${escapeHtml(tr(g))}</button>`).join('');if($('#beat-total-count'))$('#beat-total-count').textContent=beats.length;$$('[data-beat-count]').forEach(x=>x.textContent=beats.length);applyBeatFilters();const pill=$('#listen-pill'),first=beats.find(b=>b.featured&&b.audioUrl)||beats.find(b=>b.audioUrl);if(pill&&first){pill.dataset.play=first.id;pill.setAttribute('aria-label',tr('Listen to {title}',{title:first.title}));pill.hidden=false}}
 function applyBeatFilters(){if(!$('#beat-grid')){setPlaying(isToggleOn());return}const query=($('#beat-search')?.value||'').trim().toLowerCase(),genre=$('.filter-pill.active')?.dataset.genre||'All',sort=$('#sort-beats')?.value||'featured';let filtered=beats.filter(b=>(genre==='All'||b.genre===genre)&&`${b.title} ${b.genre} ${b.mood} ${b.key}`.toLowerCase().includes(query));if(sort==='newest')filtered=[...filtered].sort((a,b)=>String(b.created).localeCompare(String(a.created)));if(sort==='price-low')filtered=[...filtered].sort((a,b)=>a.price-b.price);$('#beat-grid').innerHTML=filtered.length?filtered.map(cardMarkup).join(''):`<div class="empty-state">${tr('No beats match your search yet.')}</div>`;$('#beat-visible-count').textContent=filtered.length;setPlaying(isToggleOn())}
 const POST_TAGS=new Set(['P','DIV','BR','B','STRONG','I','EM','H2','H3','UL','OL','LI','BLOCKQUOTE','A','HR','IMG']);
@@ -187,7 +198,16 @@ const queue=()=>beats.filter(b=>b.audioUrl);
 function setToggle(on){const t=$('#player-toggle');t.innerHTML=on?ICON_PAUSE:ICON_PLAY;t.dataset.on=on?'1':'0';t.setAttribute('aria-label',tr(on?'Pause':'Play'))}
 function isToggleOn(){return $('#player-toggle').dataset.on==='1'}
 function fmtTime(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
-function setPlaying(on){setToggle(on);$('#player-bar').classList.toggle('is-playing',on);$$('.cover-play').forEach(x=>{const mine=on&&x.dataset.play===nowPlaying?.id;x.classList.toggle('is-playing',mine);x.innerHTML=mine?ICON_PAUSE:ICON_PLAY})}
+function setPlaying(on){setToggle(on);$('#player-bar').classList.toggle('is-playing',on);$$('.cover-play').forEach(x=>{const mine=on&&x.dataset.play===nowPlaying?.id;x.classList.toggle('is-playing',mine);x.innerHTML=mine?ICON_PAUSE:ICON_PLAY});liveCovers(on)}
+/* The cover of the beat that plays shows its real sound wave, and glows softly with how loud it is right there. */
+function liveCovers(on=isToggleOn()){
+ const peaks=nowPlaying&&wavePeaks.get(nowPlaying.id),at=nowPlaying?player.currentTime/trackLength():0;
+ for(const button of $$('.cover-play')){
+  const cover=button.closest('.cover'),live=on&&button.dataset.play===nowPlaying?.id;cover.classList.toggle('is-live',live);if(!live)continue;
+  const wave=cover.querySelector('.cover-wave');if(peaks&&wave.dataset.of!==nowPlaying.id){wave.dataset.of=nowPlaying.id;wave.innerHTML=Array.from({length:WAVE_BARS/2},(_,i)=>`<i style="--h:${Math.round(Math.max(peaks[i*2],peaks[i*2+1])*100)}%"></i>`).join('')}
+  [...wave.children].forEach((bar,i,all)=>bar.classList.toggle('on',i<=at*all.length));cover.style.setProperty('--loud',(peaks?.[Math.min(WAVE_BARS-1,Math.floor(at*WAVE_BARS))]??.4).toFixed(2))
+ }
+}
 function showTrack(b){
  $('#player-title').textContent=b.title;$('#player-artist').textContent=[tr(b.genre),b.bpm&&b.bpm+' BPM',b.key].filter(Boolean).join(' · ');
  const add=$('#player-add');add.textContent=`+ ${fmt(b.price)}`;add.setAttribute('aria-label',`${licenseText('head')}: ${b.title}, ${licenseName('Commercial')}, ${fmt(b.price)}`);add.onclick=e=>addToCart(b.id,0,pressPoint(e,add));
@@ -215,7 +235,7 @@ async function loadWave(b){
   for(let i=0;i<WAVE_BARS;i++){let sum=0;for(let k=i*size;k<(i+1)*size;k+=4)sum+=ch[k]*ch[k];raw.push(Math.sqrt(sum/(size/4)))}
   const max=Math.max(...raw)||1,min=Math.min(...raw),peaks=raw.map(v=>.14+.86*Math.pow((v-min*.7)/(max-min*.7||1),1.3));wavePeaks.set(b.id,peaks);if(nowPlaying===b){drawWave(peaks);updateWave()}}catch(e){console.warn('Waveform not drawn',e)}
 }
-function updateWave(){renderBoard();const dur=trackLength(),cur=nowPlaying?player.currentTime:0,at=WAVE_BARS*cur/dur;$$('.wave-bar').forEach((el,i)=>el.style.setProperty('--p',Math.min(1,Math.max(0,at-i)).toFixed(2)));$('#player-now').textContent=fmtTime(cur);$('#player-end').textContent=fmtTime(dur);const w=$('#player-wave');w.setAttribute('aria-valuemax',Math.round(dur));w.setAttribute('aria-valuenow',Math.round(cur));w.setAttribute('aria-valuetext',`${fmtTime(cur)} / ${fmtTime(dur)}`)}
+function updateWave(){renderBoard();if(isToggleOn())liveCovers();const dur=trackLength(),cur=nowPlaying?player.currentTime:0,at=WAVE_BARS*cur/dur;$$('.wave-bar').forEach((el,i)=>el.style.setProperty('--p',Math.min(1,Math.max(0,at-i)).toFixed(2)));$('#player-now').textContent=fmtTime(cur);$('#player-end').textContent=fmtTime(dur);const w=$('#player-wave');w.setAttribute('aria-valuemax',Math.round(dur));w.setAttribute('aria-valuenow',Math.round(cur));w.setAttribute('aria-valuetext',`${fmtTime(cur)} / ${fmtTime(dur)}`)}
 function bindPlayer(){
  player.addEventListener('timeupdate',updateWave);player.addEventListener('loadedmetadata',updateWave);
  player.addEventListener('playing',()=>{trackErrors=0;setPlaying(true)});player.addEventListener('pause',()=>setPlaying(false));

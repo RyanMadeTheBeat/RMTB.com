@@ -515,6 +515,16 @@ html .hero h1{line-height:1.12;letter-spacing:.004em}
 @media(min-width:701px){.main-nav .nav-link{justify-content:center;text-align:center}.cart-trigger>span:not(.cart-icon){display:inline-block}}
 @media(max-width:700px){.hero h1{font-size:clamp(40px,13.6vw,104px)}.hero h1>span{white-space:nowrap}.main-nav .nav-link{text-align:left}.about-hero h1{font-size:clamp(42px,14.6vw,72px)}.newsletter h2{font-size:clamp(32px,10.6vw,47px)}}
 .both{display:grid}.both>*{grid-area:1/1}.both>[aria-hidden]{visibility:hidden}
+/* Beat covers: twelve scenes, the name as a poster, and a sound wave while it plays */
+.cover{container-type:inline-size;transition:box-shadow .45s ease-out}.track-card .cover:after{display:none}.track-card .cover-art:not(.custom-cover)::before{all:unset;content:'';position:absolute;inset:30% 0 0;background:linear-gradient(transparent,#05060ae6 88%)}
+.cover-logo{position:absolute;left:14px;top:13px;width:42%;height:auto;z-index:1}
+.track-card .cover-title{left:14px;right:14px;bottom:15px;max-width:none;font:900 calc(var(--size)*1cqw)/.9 'Barlow Condensed',sans-serif;letter-spacing:-.005em;color:#fff;-webkit-text-stroke:0;text-shadow:0 .045em 0 #4169ff,0 4px 18px #000c;overflow-wrap:break-word;transition:transform .35s cubic-bezier(.2,.7,.3,1);z-index:2}
+.cover-art{z-index:0}.track-card .cover-art{z-index:auto}.track-card .cover-index{top:16px;color:#fff;text-shadow:0 1px 6px #000}.track-card .track-tag{top:auto;left:auto;right:12px;top:42px;z-index:2}
+.cover-wave{position:absolute;left:14px;right:14px;bottom:12px;height:34px;display:flex;align-items:flex-end;gap:2px;z-index:2;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s;pointer-events:none}.cover-wave i{flex:1;height:var(--h);min-height:3px;background:#ffffff59;transition:background .25s}.cover-wave i.on{background:#8ea6ff}
+.cover.is-live{box-shadow:0 0 0 2px #4169ff,0 0 calc(14px + 38px*var(--loud,.4)) #4169ff}.cover.is-live .cover-wave{opacity:1;transform:none}.track-card .cover-title{transform-origin:0 100%}.cover.is-live .cover-title{transform:translateY(-42px) scale(.58)}
+.beat-page .cover.is-live{overflow:visible}.beat-page .cover-logo{width:34%;left:20px;top:20px}.beat-page .cover-wave{left:112px;right:20px;bottom:26px;height:62px;gap:3px}
+@media(prefers-reduced-motion:reduce){.cover,.cover-wave,.track-card .cover-title{transition:none}.cover.is-live{box-shadow:0 0 0 2px #4169ff}}
+.track-card .cover-play{top:41%}@media(hover:none){.track-card .cover-play{opacity:1;width:52px;height:52px}}
 /* Arena scoreboard on the Beats page */
 .library-side{display:flex;flex-direction:column;align-items:flex-end;gap:16px}
 .scoreboard{display:flex;align-items:stretch;padding:5px;border:1px solid #34384a;border-radius:10px;background:#14161d;box-shadow:0 14px 34px #0009}
