@@ -22,20 +22,43 @@ function migrateLegacyCopy(){
 function showToast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800)}
 const PAGE=document.body.dataset.page||'home',PAGE_URLS={home:'index.html',library:'beats.html',news:'news.html',about:'about.html',book:'book.html',admin:'studio.html'};
 function focusSearch(){if(PAGE==='library'){$('#beat-search')?.focus()}else{location.href='beats.html?focus=search'}}
-/* A beat without its own cover gets one of twelve scenes. They are dealt out in the order the beats were added, so twelve in a row are all different. After that the scenes come back in a new crop each round. */
-const CROPS=['','150% 15% 20%','150% 90% 75%','175% 80% 10%','175% 15% 90%'];
-const SCENES=12,ownCover=b=>/^[\w:/.-]+$/.test(b.cover||'')&&b.cover.startsWith(MEDIA_BASE);
-let sceneOf=new Map(),sceneList=null;
-function sceneNumber(b){
- if(sceneList!==beats){sceneList=beats;sceneOf=new Map(beats.filter(x=>x.status!=='draft').sort((x,y)=>String(x.created).localeCompare(String(y.created))||x.id.localeCompare(y.id)).map((x,i)=>[x.id,i]))}
- return sceneOf.get(b.id)??[...String(b.id)].reduce((h,c)=>(h*31+c.charCodeAt(0))%997,7)
+/* A beat without its own cover gets a stamp with its name. Shape and colour are dealt out in the order the beats were added, in the classic colours of ink pads. Six shapes and seven inks make 42 different ones in a row. */
+const ownCover=b=>/^[\w:/.-]+$/.test(b.cover||'')&&b.cover.startsWith(MEDIA_BASE);
+let stampOf=new Map(),stampList=null;
+function stampNumber(b){
+ if(stampList!==beats){stampList=beats;stampOf=new Map(beats.filter(x=>x.status!=='draft').sort((x,y)=>String(x.created).localeCompare(String(y.created))||x.id.localeCompare(y.id)).map((x,i)=>[x.id,i]))}
+ return stampOf.get(b.id)??[...String(b.id)].reduce((h,c)=>(h*31+c.charCodeAt(0))%997,7)
 }
-const beatCover=b=>ownCover(b)?b.cover:`assets/covers/scenes/${String(sceneNumber(b)%SCENES+1).padStart(2,'0')}.webp`;
-const coverAttrs=(b,extra='')=>`class="${extra} cover-art${ownCover(b)?' custom-cover':''}" style="background-image:url('${beatCover(b)}')!important${ownCover(b)?'':cropOf(b)}"`;
-const cropOf=b=>{const[size,x,y]=CROPS[Math.floor(sceneNumber(b)/SCENES)%CROPS.length].split(' ');return size?`;background-size:${size} auto;background-position:${x} ${y}`:''};
-const COVER_LOGO='<img class="cover-logo" src="assets/brand/rmtb-logo.webp?v=2" width="1200" height="297" alt="" loading="lazy"/>';
-/* The name is set as large as it fits: long names and long words get smaller letters. */
-const titleSize=t=>Math.min(20,172/Math.max(...t.split(/\s+/).map(w=>w.length)),t.length>26?10.5:t.length>16?12.5:20).toFixed(1);
+const STAMP_INKS=['#dd4a3e','#e9e5da','#5b86cf','#43a173','#c8935a','#9a7bd0','#c9557a'],STAMP_TILT=[-7,-4,5,-4,4];
+const stampInk=n=>STAMP_INKS[n%7];
+/* The name is broken into the lines that let it be printed largest inside its box. */
+const letters=t=>[...t].reduce((n,c)=>n+(/[MW]/.test(c)?.68:/[ .,:;'!|IJ]/.test(c)?.27:.485),0);
+function stampName(title,y,w,h,ink){
+ const words=title.toUpperCase().split(/\s+/).filter(Boolean);let best={size:0,rows:[]};
+ for(const max of [6,9,12,16,22,30]){const rows=[];for(const word of words){const last=rows.length-1;if(last>=0&&(rows[last]+' '+word).length<=max)rows[last]+=' '+word;else rows.push(word)}
+  const size=Math.min(w/Math.max(...rows.map(letters)),h/(rows.length*.86));if(size>best.size)best={size,rows}}
+ return best.rows.map((row,i)=>`<text y="${(y+(i-(best.rows.length-1)/2)*best.size*.86+best.size*.35).toFixed(1)}" font-size="${best.size.toFixed(1)}" fill="${ink}">${escapeHtml(row)}</text>`).join('')
+}
+let arcs=0;
+function stampArc(text,r,size,ink,below){const id='arc'+(++arcs);return `<g class="stamp-small"><path id="${id}" d="M${-r},0A${r},${r} 0 0 ${below?0:1} ${r},0" fill="none"/><text font-size="${size}" letter-spacing="2" fill="${ink}"><textPath href="#${id}" startOffset="50%">${text}</textPath></text></g>`}
+const stampLine=(text,y,size,ink)=>`<text class="stamp-small" y="${y}" font-size="${size}" letter-spacing="1.6" fill="${ink}">${text}</text>`;
+const octagon=r=>Array.from({length:8},(_,k)=>[Math.cos((k+.5)*Math.PI/4)*r,Math.sin((k+.5)*Math.PI/4)*r].map(v=>v.toFixed(1)).join()).join(' ');
+/* i is the ink, g the colour of the card behind it. */
+const STAMP_SHAPES=[
+ (t,f,i,g,R)=>`<circle r="122" fill="none" stroke="${i}" stroke-width="4"/><circle r="88" fill="none" stroke="${i}" stroke-width="2.5"/>${stampArc(R,97,19,i)}${stampArc(f,111,19,i,true)}${stampName(t,0,150,96,i)}`,
+ (t,f,i,g,R)=>`<rect x="-138" y="-88" width="276" height="176" rx="10" fill="${i}"/><rect x="-129" y="-79" width="258" height="158" rx="5" fill="none" stroke="${g}" stroke-width="2.5"/>${stampLine(R,-51,19,g)}${stampName(t,3,232,82,g)}${stampLine(f,67,17,g)}`,
+ (t,f,i,g,R)=>`<circle r="118" fill="none" stroke="${i}" stroke-width="4"/><circle r="80" fill="none" stroke="${i}" stroke-width="2.5"/>${stampArc(R,90,19,i)}${stampArc(f,104,19,i,true)}<rect x="-147" y="-43" width="294" height="86" fill="${g}"/><rect x="-143" y="-38" width="286" height="76" fill="${i}"/>${stampName(t,0,262,64,g)}`,
+ (t,f,i,g,R)=>`<rect x="-138" y="-78" width="276" height="156" fill="none" stroke="${i}" stroke-width="5"/><path class="stamp-small" d="M-138-39H138M-138 41H138" stroke="${i}" stroke-width="2.5"/>${stampLine(R,-50,24,i)}${stampName(t,1,248,66,i)}${stampLine(f,67,21,i)}`,
+ (t,f,i,g,R)=>`<ellipse rx="144" ry="102" fill="${i}"/><ellipse rx="134" ry="92" fill="none" stroke="${g}" stroke-width="2.5"/>${stampLine(R,-55,17,g)}${stampName(t,3,214,84,g)}${stampLine(f,71,16,g)}`,
+ (t,f,i,g,R)=>`<polygon points="${octagon(130)}" fill="none" stroke="${i}" stroke-width="5"/><polygon points="${octagon(116)}" fill="none" stroke="${i}" stroke-width="2.5"/>${stampLine(R,-64,16.5,i)}${stampName(t,2,196,92,i)}${stampLine(f,81,19,i)}`];
+function stampMarkup(b,small){
+ const n=stampNumber(b),ink=stampInk(n),shape=STAMP_SHAPES[n%6](b.title,beatFacts(b),ink,small?'#1b1d24':'#14161c','RYAN MADE THE BEAT');
+ return `<svg class="stamp${small?' is-small':''}" viewBox="-150 -133 300 266" aria-hidden="true"><g transform="rotate(${STAMP_TILT[n%5]})">${shape}</g></svg>`
+}
+const coverAttrs=(b,extra='')=>`class="${extra} cover-art${ownCover(b)?' custom-cover':''}" style="${ownCover(b)?`background-image:url('${b.cover}')!important`:''}"`;
+const coverInside=(b,small)=>ownCover(b)?'':stampMarkup(b,small);
+/* Google and the lock screen need a picture file, so they get the logo picture. */
+const coverFile=b=>ownCover(b)?b.cover:'assets/covers/default-cover.jpg?v=2';
 const beatFacts=b=>`${b.bpm} BPM${b.key?` · ${escapeHtml(b.key)}`:''}`;
 /* Every beat has its own page, to link to from a video or a post. */
 const beatLink=b=>'beat.html?b='+encodeURIComponent(b.id);
@@ -44,7 +67,7 @@ function renderBeatPage(){
  const id=new URLSearchParams(location.search).get('b'),b=beats.find(x=>x.id===id),more=$('#beat-more'),others=beats.filter(x=>x!==b);
  const back=`<a class="beat-back" href="beats.html">← ${tr('All beats')}</a>`;
  if(!b)host.innerHTML=`<div class="beat-gone">${back}<h1>${tr('This beat is not in the store.')}</h1></div>`;
- else host.innerHTML=`<div class="beat-cover cover"><div ${coverAttrs(b)}>${COVER_LOGO}</div><div class="cover-wave" aria-hidden="true"></div>${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}">${ICON_PLAY}</button>`:''}</div><div class="beat-info">${back}<h1>${escapeHtml(b.title)}</h1><p class="beat-facts">${[escapeHtml(tr(b.genre)),beatFacts(b),b.mood&&escapeHtml(b.mood)].filter(Boolean).join(' · ')}</p>${buyMarkup(b)}<button type="button" class="plain-button beat-share">${tr('Share this beat')}</button></div>`;
+ else host.innerHTML=`<div class="beat-cover cover" style="--ink-colour:${stampInk(stampNumber(b))}"><div ${coverAttrs(b)}>${coverInside(b)}</div><div class="cover-wave" aria-hidden="true"></div>${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}">${ICON_PLAY}</button>`:''}</div><div class="beat-info">${back}<h1>${escapeHtml(b.title)}</h1><p class="beat-facts">${[escapeHtml(tr(b.genre)),beatFacts(b),b.mood&&escapeHtml(b.mood)].filter(Boolean).join(' · ')}</p>${buyMarkup(b)}<button type="button" class="plain-button beat-share">${tr('Share this beat')}</button></div>`;
  more.hidden=!others.length;more.querySelector('h2').textContent=tr('More beats');
  const at=Math.max(0,beats.indexOf(b));more.querySelector('.featured-grid').innerHTML=[...others.slice(at),...others.slice(0,at)].slice(0,4).map(cardMarkup).join('');
  const share=$('.beat-share');if(share)share.onclick=async()=>{const url=new URL(beatLink(b),location.href).href;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:b.title,url})}catch{}return}try{await navigator.clipboard.writeText(url);showToast(tr('Link copied.'))}catch{showToast(url)}};
@@ -58,11 +81,15 @@ function beatHead(b){
  const facts={title:b.title,genre:tr(b.genre),bpm:b.bpm},title=`${b.title} | ${tr('{genre} beat, {bpm} BPM',facts)} | Ryan Made The Beat`,text=tr('Listen to {title}, a {genre} beat at {bpm} BPM by Ryan Made The Beat.',facts);
  document.title=title;set('meta[name=description]',text);set('meta[property="og:title"]',title);set('meta[property="og:description"]',text);
  const site=$('meta[property="og:url"]').content.replace(/[^/]*$/,''),url=site+beatLink(b);let data=$('#beat-data');if(!data){data=document.createElement('script');data.id='beat-data';data.type='application/ld+json';document.head.append(data)}
- const recording={'@type':'MusicRecording','@id':url,url,name:b.title,genre:b.genre,byArtist:{'@id':site+'#ryan','@type':'Person',name:'Ryan Made The Beat'},image:new URL(beatCover(b),site).href};
+ const recording={'@type':'MusicRecording','@id':url,url,name:b.title,genre:b.genre,byArtist:{'@id':site+'#ryan','@type':'Person',name:'Ryan Made The Beat'},image:new URL(coverFile(b),site).href};
  if(b.audioUrl)recording.audio={'@type':'AudioObject',contentUrl:new URL(b.audioUrl,site).href,encodingFormat:'audio/mpeg'};
  data.textContent=JSON.stringify({'@context':'https://schema.org','@graph':[recording,{'@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:tr('Beats'),item:site+'beats.html'},{'@type':'ListItem',position:2,name:b.title,item:url}]}]})
 }
-function cardMarkup(b){return `<article class="track-card" data-track="${b.id}"><div class="cover"><div ${coverAttrs(b)}><span class="cover-index">${beatFacts(b)}</span>${COVER_LOGO}<span class="cover-title" style="--size:${titleSize(b.title)}">${escapeHtml(b.title)}</span></div><div class="cover-wave" aria-hidden="true"></div>${b.label?`<span class="track-tag">${escapeHtml(tr(b.label))}</span>`:''}<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button></div><div class="track-meta"><h3><a href="${beatLink(b)}">${escapeHtml(b.title)}</a></h3></div><div class="track-sub"><span>${escapeHtml(tr(b.genre))} · ${beatFacts(b)}</span></div>${buyMarkup(b)}</article>`}
+/* One beat is one row in the playlist: play, stamp, name, sound wave, price. */
+function cardMarkup(b){
+ const name=escapeHtml(b.title),label=escapeHtml(tr('Play preview of {title}',{title:b.title}));
+ return `<article class="track-card" data-track="${b.id}" style="--ink-colour:${stampInk(stampNumber(b))}">${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${label}">${ICON_PLAY}</button>`:'<span class="no-play"></span>'}<div class="cover"${b.audioUrl?` data-play="${b.id}"`:''}><div ${coverAttrs(b)}>${coverInside(b,true)}</div></div><div class="track-name"><h3><a href="${beatLink(b)}">${name}</a></h3><p>${escapeHtml(tr(b.genre))} · ${beatFacts(b)}${b.label?`<span class="track-tag">${escapeHtml(tr(b.label))}</span>`:''}</p></div><div class="cover-wave" aria-hidden="true"></div>${buyMarkup(b)}</article>`
+}
 function renderBeats(){renderBeatPage();const featured=beats.filter(b=>b.featured).slice(0,4);if($('#featured-grid'))$('#featured-grid').innerHTML=featured.map(cardMarkup).join('');const genres=['All',...new Set(beats.map(b=>b.genre))],picked=$('.filter-pill.active')?.dataset.genre||'All';if($('#genre-filters'))$('#genre-filters').innerHTML=genres.map(g=>`<button class="filter-pill ${g===picked?'active':''}" data-genre="${escapeHtml(g)}">${escapeHtml(tr(g))}</button>`).join('');if($('#beat-total-count'))$('#beat-total-count').textContent=beats.length;$$('[data-beat-count]').forEach(x=>x.textContent=beats.length);applyBeatFilters();const pill=$('#listen-pill'),first=beats.find(b=>b.featured&&b.audioUrl)||beats.find(b=>b.audioUrl);if(pill&&first){pill.dataset.play=first.id;pill.setAttribute('aria-label',tr('Listen to {title}',{title:first.title}));pill.hidden=false}}
 function applyBeatFilters(){if(!$('#beat-grid')){setPlaying(isToggleOn());return}const query=($('#beat-search')?.value||'').trim().toLowerCase(),genre=$('.filter-pill.active')?.dataset.genre||'All',sort=$('#sort-beats')?.value||'featured';let filtered=beats.filter(b=>(genre==='All'||b.genre===genre)&&`${b.title} ${b.genre} ${b.mood} ${b.key}`.toLowerCase().includes(query));if(sort==='newest')filtered=[...filtered].sort((a,b)=>String(b.created).localeCompare(String(a.created)));if(sort==='price-low')filtered=[...filtered].sort((a,b)=>a.price-b.price);$('#beat-grid').innerHTML=filtered.length?filtered.map(cardMarkup).join(''):`<div class="empty-state">${tr('No beats match your search yet.')}</div>`;$('#beat-visible-count').textContent=filtered.length;setPlaying(isToggleOn())}
 const POST_TAGS=new Set(['P','DIV','BR','B','STRONG','I','EM','H2','H3','UL','OL','LI','BLOCKQUOTE','A','HR','IMG']);
@@ -101,7 +128,7 @@ function renderBoard(landed=cart.length-onTheWay){
  if(!$('#scoreboard'))return;score('beats',twoDigits(beats.length));score('cart',twoDigits(Math.max(0,landed)));
  score('clock',fmtTime(Math.ceil(nowPlaying?trackLength()-player.currentTime:30)))
 }
-function renderCart(){const count=cart.length,landed=Math.max(0,count-onTheWay);$('#cart-count').textContent=landed;$('#cart-float b').textContent=landed;renderBoard(landed);$('#cart-float').classList.toggle('has-beats',count>0);$$('[data-buy]').forEach(x=>x.classList.toggle('in-cart',cart.some(c=>c.beatId===x.dataset.buy&&c.license===(x.dataset.kind==='0'?'Commercial':'Exclusive'))));$('#drawer-count').textContent=`(${count})`;$('#cart-empty').style.display=count?'none':'grid';$('#cart-summary').style.display=count?'block':'none';$('#cart-items').innerHTML=cart.map((item,i)=>{const b=beats.find(x=>x.id===item.beatId)||item.beat;return `<div class="cart-row"><div ${coverAttrs(b,'cart-thumb')}></div><div class="cart-row-main"><b>${escapeHtml(b.title)}</b><small>${licenseInfo(item.license)}</small><div class="cart-row-bottom"><span>${fmt(item.price)}</span><button data-remove="${i}">${tr('Remove')}</button></div></div></div>`}).join('');const prices=cart.map(i=>i.price);$('#cart-subtotal').textContent=fmtTotal(prices);$('#cart-money').textContent=moneyNote(prices)}
+function renderCart(){const count=cart.length,landed=Math.max(0,count-onTheWay);$('#cart-count').textContent=landed;$('#cart-float b').textContent=landed;renderBoard(landed);$('#cart-float').classList.toggle('has-beats',count>0);$$('[data-buy]').forEach(x=>x.classList.toggle('in-cart',cart.some(c=>c.beatId===x.dataset.buy&&c.license===(x.dataset.kind==='0'?'Commercial':'Exclusive'))));$('#drawer-count').textContent=`(${count})`;$('#cart-empty').style.display=count?'none':'grid';$('#cart-summary').style.display=count?'block':'none';$('#cart-items').innerHTML=cart.map((item,i)=>{const b=beats.find(x=>x.id===item.beatId)||item.beat;return `<div class="cart-row"><div ${coverAttrs(b,'cart-thumb')}>${coverInside(b,true)}</div><div class="cart-row-main"><b>${escapeHtml(b.title)}</b><small>${licenseInfo(item.license)}</small><div class="cart-row-bottom"><span>${fmt(item.price)}</span><button data-remove="${i}">${tr('Remove')}</button></div></div></div>`}).join('');const prices=cart.map(i=>i.price);$('#cart-subtotal').textContent=fmtTotal(prices);$('#cart-money').textContent=moneyNote(prices)}
 /* New currency or new rate: draw every price again. */
 function redrawPrices(){renderBeats();renderCart();fillCurrencyMenus();if(nowPlaying)showTrack(nowPlaying);if($('#checkout-modal').classList.contains('open'))openCheckout()}
 /* A falling star: it shoots from the pointer to the cart in a straight line and drops a few sparks. Only transform and opacity move.
@@ -199,13 +226,13 @@ function setToggle(on){const t=$('#player-toggle');t.innerHTML=on?ICON_PAUSE:ICO
 function isToggleOn(){return $('#player-toggle').dataset.on==='1'}
 function fmtTime(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function setPlaying(on){setToggle(on);$('#player-bar').classList.toggle('is-playing',on);$$('.cover-play').forEach(x=>{const mine=on&&x.dataset.play===nowPlaying?.id;x.classList.toggle('is-playing',mine);x.innerHTML=mine?ICON_PAUSE:ICON_PLAY});liveCovers(on)}
-/* The cover of the beat that plays shows its real sound wave, and glows softly with how loud it is right there. */
+/* The cover of the beat that plays is stamped once more and shows its real sound wave. */
 function liveCovers(on=isToggleOn()){
  const peaks=nowPlaying&&wavePeaks.get(nowPlaying.id),at=nowPlaying?player.currentTime/trackLength():0;
  for(const button of $$('.cover-play')){
-  const cover=button.closest('.cover'),live=on&&button.dataset.play===nowPlaying?.id;cover.classList.toggle('is-live',live);if(!live)continue;
+  const cover=button.closest('.track-card,.cover'),live=on&&button.dataset.play===nowPlaying?.id;cover.classList.toggle('is-live',live);if(!live)continue;
   const wave=cover.querySelector('.cover-wave');if(peaks&&wave.dataset.of!==nowPlaying.id){wave.dataset.of=nowPlaying.id;wave.innerHTML=Array.from({length:WAVE_BARS/2},(_,i)=>`<i style="--h:${Math.round(Math.max(peaks[i*2],peaks[i*2+1])*100)}%"></i>`).join('')}
-  [...wave.children].forEach((bar,i,all)=>bar.classList.toggle('on',i<=at*all.length));cover.style.setProperty('--loud',(peaks?.[Math.min(WAVE_BARS-1,Math.floor(at*WAVE_BARS))]??.4).toFixed(2))
+  [...wave.children].forEach((bar,i,all)=>bar.classList.toggle('on',i<=at*all.length))
  }
 }
 function showTrack(b){
@@ -213,12 +240,29 @@ function showTrack(b){
  const add=$('#player-add');add.textContent=`+ ${fmt(b.price)}`;add.setAttribute('aria-label',`${licenseText('head')}: ${b.title}, ${licenseName('Commercial')}, ${fmt(b.price)}`);add.onclick=e=>addToCart(b.id,0,pressPoint(e,add));
  const many=queue().length>1;$('#player-prev').hidden=$('#player-next').hidden=!many;
 }
+/* Volume knob: drag it up or right, scroll on it or use the arrow keys. It is remembered to the next visit. Phones use their own volume buttons. */
+let volume=Math.min(1,Math.max(0,Number(load('volume',1))||0)),loudBefore=volume||1;
+function setVolume(v){
+ volume=Math.round(Math.min(1,Math.max(0,v))*100)/100;if(volume)loudBefore=volume;player.volume=volume*volume;
+ const knob=$('#volume-knob'),mute=$('#volume-mute');knob.style.setProperty('--v',volume);knob.setAttribute('aria-valuenow',Math.round(volume*100));
+ mute.classList.toggle('is-muted',!volume);mute.setAttribute('aria-pressed',String(!volume));try{save('volume',volume)}catch{}
+}
+function startVolume(){
+ if(matchMedia('(pointer:coarse)').matches)return;
+ const knob=$('#volume-knob');let from=null;setVolume(volume);
+ knob.onpointerdown=e=>{from={x:e.clientX,y:e.clientY,v:volume};knob.setPointerCapture(e.pointerId);knob.focus({preventScroll:true});e.preventDefault()};
+ knob.onpointermove=e=>{if(from)setVolume(from.v+(from.y-e.clientY+e.clientX-from.x)/130)};
+ knob.onpointerup=knob.onpointercancel=()=>{from=null};
+ knob.addEventListener('wheel',e=>{e.preventDefault();setVolume(volume-Math.sign(e.deltaY)*.03)},{passive:false});
+ knob.onkeydown=e=>{const to={ArrowUp:volume+.05,ArrowRight:volume+.05,ArrowDown:volume-.05,ArrowLeft:volume-.05,Home:0,End:1}[e.key];if(to!==undefined){e.preventDefault();e.stopPropagation();setVolume(to)}};
+ $('#volume-mute').onclick=()=>setVolume(volume?0:loudBefore)
+}
 function openPlayer(id){
  const b=beats.find(x=>x.id===id);if(!b?.audioUrl)return;
  if(nowPlaying?.id===id){togglePreview();return}
  nowPlaying=b;player.src=b.audioUrl;showTrack(b);const bar=$('#player-bar');bar.classList.add('visible');bar.inert=false;
  drawWave(wavePeaks.get(id));updateWave();loadWave(b);
- const src=beatCover(b);$('#player-cover').style.backgroundImage=`url("${src}")`;if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:b.title,artist:'Ryan Made The Beat',artwork:[{src:new URL(src,location.href).href}]});
+ const src=coverFile(b),art=$('#player-cover');art.style.backgroundImage=ownCover(b)?`url("${src}")`:'none';art.innerHTML=coverInside(b,true);if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:b.title,artist:'Ryan Made The Beat',artwork:[{src:new URL(src,location.href).href}]});
  playPreview()
 }
 function playPreview(){if(nowPlaying)player.play().catch(e=>{if(e.name==='NotAllowedError'){setPlaying(false);showToast(tr('Press play to start the preview.'))}})}
@@ -241,7 +285,7 @@ function bindPlayer(){
  player.addEventListener('playing',()=>{trackErrors=0;setPlaying(true)});player.addEventListener('pause',()=>setPlaying(false));
  player.addEventListener('ended',()=>stepTrack(1));
  player.addEventListener('error',()=>{if(!nowPlaying)return;setPlaying(false);showToast(tr('Could not load this preview.'));if(++trackErrors<queue().length)stepTrack(1)});
- $('#player-toggle').onclick=togglePreview;$('#player-next').onclick=()=>stepTrack(1);$('#player-prev').onclick=()=>player.currentTime>3?seekTo(0):stepTrack(-1);
+ startVolume();$('#player-toggle').onclick=togglePreview;$('#player-next').onclick=()=>stepTrack(1);$('#player-prev').onclick=()=>player.currentTime>3?seekTo(0):stepTrack(-1);
  $('#player-close').onclick=()=>{const bar=$('#player-bar');bar.classList.remove('visible');bar.inert=true;stopPreview()};
  const w=$('#player-wave'),at=e=>{const r=w.getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*trackLength())};
  w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))at(e)};

@@ -19,7 +19,7 @@ const SV={
  'Main navigation':'Huvudmeny','Language':'Språk','Search beats':'Sök beats','View cart':'Visa varukorgen','Open menu':'Öppna menyn','Close menu':'Stäng menyn','Close':'Stäng','Ryan Made The Beat home':'Ryan Made The Beat, startsida',
  'About Ryan':'Om Ryan','Book a session':'Boka studiotid','Contact':'Kontakt','TERMS OF PURCHASE':'KÖPVILLKOR','PRIVACY':'INTEGRITET','© 2026 RYAN MADE THE BEAT · DEMO STORE':'© 2026 RYAN MADE THE BEAT · DEMOBUTIK','BUILT FOR YOUR NEXT SONG':'BYGGT FÖR DIN NÄSTA LÅT',
  'Find the feeling.':'Hitta känslan.','Make it yours.':'Gör den till din.',
- 'Play':'Spela','Pause':'Pausa','Next beat':'Nästa beat','Previous beat':'Föregående beat','Player':'Spelare','Choose a beat to start listening':'Välj ett beat att lyssna på','Playback position':'Position i låten','+ Add to cart':'+ Lägg i varukorgen','Close player':'Stäng spelaren',
+ 'Play':'Spela','Pause':'Pausa','Next beat':'Nästa beat','Previous beat':'Föregående beat','Player':'Spelare','Choose a beat to start listening':'Välj ett beat att lyssna på','Volume':'Volym','Mute':'Ljud av','Playback position':'Position i låten','+ Add to cart':'+ Lägg i varukorgen','Close player':'Stäng spelaren',
  'Could not load this preview.':'Det gick inte att ladda låten.','Press play to start the preview.':'Tryck på play för att lyssna.','Could not play this preview.':'Det gick inte att spela låten.',
  // Home
  'Music producer':'Producent','Guitarist':'Gitarrist','Songwriter':'Låtskrivare',
