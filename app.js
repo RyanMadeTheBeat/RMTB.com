@@ -147,46 +147,14 @@ function redrawPrices(){renderBeats();renderCart();fillCurrencyMenus();if(nowPla
 const sky={flying:0,shade:null,glow:null,rest:0};
 const cartSpot=()=>{const r=$('.cart-trigger').getBoundingClientRect(),float=$('#cart-float');if(r.bottom>8&&r.width)return {x:r.left+Math.min(r.width/2,14),y:r.top+r.height/2};float.classList.add('is-on');const f=float.getBoundingClientRect();return {x:f.left+f.width/2,y:f.top+f.height/2}};
 function skyLayer(name){let e=sky[name];if(!e){e=sky[name]=document.createElement('div');e.className='fly-'+name;e.setAttribute('aria-hidden','true');document.body.append(e);void e.offsetWidth}return e}
-/* Most purchases are a falling star. Now and then, about every fourth, the purchase is a bolt of lightning instead: from the press straight into the cart. Never two close together, so it can't flicker. */
-const lightning={last:-1e4,quiet:0};
-function boltsNow(){
- const now=performance.now();if(now-lightning.last<1500)return false;
- if(lightning.quiet<4&&Math.random()>.24){lightning.quiet++;return false}
- lightning.quiet=0;lightning.last=now;return true
-}
-/* Drawn like the strike on the language buttons: the same few sharp corners, laid out from the press to the cart. Mirrored and nudged by chance, so no two are alike. */
-const BOLT=[[55,0],[50,11],[53.5,19],[47,33],[52,42],[45.5,57],[50,66],[44,83],[47.5,100]],TWIGS=[[[47,33],[40,42],[42,49],[34,60],[35.5,66],[30,74]],[[52,42],[59,51],[57,57],[65,69],[64,75],[69,84]],[[50,11],[43,18],[44,23],[38,30]],[[45.5,57],[39,69],[40.5,75],[36,85]]];
-function boltLines(from,to){
- const dx=to.x-from.x,dy=to.y-from.y,way=Math.hypot(dx,dy)||1,flip=Math.random()<.5?-1:1,wide=(1.1+Math.random()*.5)*flip/100,moved=new Map();
- const point=([x,y])=>{const id=x+' '+y;if(!moved.has(id)){const end=y===0||y===100,t=(y+(end?0:Math.random()*4-2))/100,side=(x-55+y*.075)*wide*(end?0:.75+Math.random()*.5);moved.set(id,[from.x+dx*t-dy*side,from.y+dy*t+dx*side])}return moved.get(id)};
- const skip=Math.floor(Math.random()*6);return [BOLT,...TWIGS.filter((_,n)=>n!==skip)].map(l=>'M'+l.map(q=>point(q).map(v=>v.toFixed(1)).join(' ')).join('L'))
-}
-async function strike(from,to){
- const HIT=140,lines=boltLines(from,to),draw=cls=>`<g class="${cls}">${lines.map((l,i)=>`<path${i?' class="twig"':''} pathLength="1" d="${l}"/>`).join('')}</g>`;
- const e=document.createElement('div');e.className='fly-bolt';e.setAttribute('aria-hidden','true');
- e.innerHTML=`<i class="press" style="left:${from.x}px;top:${from.y}px"></i><svg width="100%" height="100%"><g class="b-glow">${`<path d="${lines[0]}"/>`.repeat(6)}</g>${draw('b-halo')}${draw('b-core')}</svg><i class="hit" style="left:${to.x}px;top:${to.y}px"></i><u style="left:${to.x}px;top:${to.y}px"></u>${'<span class="fly-spark"></span>'.repeat(16)}`;
- clearTimeout(sky.rest);sky.flying++;skyLayer('shade').classList.add('is-on');document.body.append(e);
- const late={delay:HIT,fill:'both'};
- e.querySelector('.b-glow').animate([{opacity:0},{opacity:1}],{duration:HIT,easing:'ease-in',fill:'both'});
- for(const p of e.querySelectorAll('[pathLength]')){const branch=p.classList.contains('twig');p.animate([{strokeDashoffset:1.03},{strokeDashoffset:0}],{duration:branch?130:HIT,delay:branch?105:0,easing:'ease-in',fill:'both'})}
- e.querySelector('.press').animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'none'}],{duration:90,easing:'ease-out',fill:'both'});
- e.querySelector('.hit').animate([{opacity:0,transform:'scale(.25)'},{opacity:1,transform:'none'}],{...late,duration:110,easing:'ease-out'});
- e.querySelector('u').animate([{opacity:0,transform:'scale(.1)'},{opacity:1,transform:'scale(.3)',offset:.12},{opacity:0,transform:'none'}],{...late,duration:620,easing:'cubic-bezier(.1,.7,.3,1)'});
- e.querySelectorAll('.fly-spark').forEach((p,k)=>{const w=k/16*Math.PI*2+Math.random()*.5,l=70+Math.random()*130,at=(r,drop,z)=>`translate(${to.x+Math.cos(w)*r}px,${to.y+Math.sin(w)*r+drop}px) scale(${z})`;p.animate([{transform:at(0,0,1.3),opacity:0},{transform:at(l*.6,4,1.1),opacity:1,offset:.25},{transform:at(l,50,.1),opacity:0}],{...late,duration:620+Math.random()*220,easing:'cubic-bezier(.1,.6,.4,1)'})});
- e.animate([{opacity:1},{opacity:1,offset:.38},{opacity:0}],{duration:980,easing:'linear',fill:'both'}).finished.finally(()=>e.remove());
- await new Promise(r=>setTimeout(r,HIT));
- const box=$('#cart-float.is-on')||$('.cart-trigger'),side=Math.sign(to.x-from.x)||1;
- box.animate([{transform:'none'},{transform:`translate(${side*9}px,${to.y<from.y?-7:7}px) scale(1.16)`,offset:.16},{transform:`translate(${side*-4}px,3px) scale(1.04)`,offset:.45},{transform:'none'}],{duration:520,easing:'ease-out'});
- setTimeout(()=>{sky.flying--;if(!sky.flying)sky.shade.classList.remove('is-on')},260);
- return true
-}
 async function flyToCart(from){
  if(!from||!document.body.animate||document.hidden||sky.flying>=14||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- if(boltsNow())return strike(from,cartSpot());
  const to=cartSpot(),x0=from.x,y0=from.y,dx=to.x-x0,dy=to.y-y0,way=Math.hypot(dx,dy)||1,turn=Math.atan2(dy,dx),time=Math.round(Math.min(620,Math.max(400,280+way*.3))),all=[];
  const add=(cls,parent)=>{const e=document.createElement('div');e.className=cls;e.setAttribute('aria-hidden','true');(parent||document.body).append(e);if(!parent)all.push(e);return e};
  const opt={duration:time,fill:'both'},fade=[{opacity:.5},{opacity:1,offset:.08},{opacity:1,offset:.9},{opacity:0}];
  clearTimeout(sky.rest);sky.flying++;skyLayer('shade').classList.add('is-on');
+ const kind=window.nextPower?.()||'star';
+ if(kind!=='star'){await powerAttack(kind,from,to,time+90);sky.flying--;if(!sky.flying)sky.shade.classList.remove('is-on');return}
  const path=add('fly-path');path.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${to.x}px,${to.y}px)`}],{...opt,easing:'cubic-bezier(.5,.05,.55,.95)'});
  if(sky.flying===1)add('fly-halo',path).animate(fade,opt);
  const tail=add('fly-tail',path),length=Math.min(460,way*.7);tail.style.width=length+'px';tail.style.left=-length+'px';
@@ -226,9 +194,9 @@ function addToCart(id,kind,from){
  const b=beats.find(x=>x.id===id);if(!b)return;const l=licensesFor(b)[kind],fresh=!cart.some(c=>c.beatId===b.id);
  cart=cart.filter(c=>c.beatId!==b.id);cart.push({beatId:b.id,beat:b,license:l.name,price:l.price});save('cart',cart);
  if(fresh)onTheWay++;renderCart();
- flyToCart(from).catch(()=>{}).then(hit=>{if(fresh)onTheWay--;renderCart();bumpCart(hit);$('#cart-status').textContent=tr('{title} added to cart',{title:b.title})})
+ flyToCart(from).catch(()=>{}).then(()=>{if(fresh)onTheWay--;renderCart();bumpCart();$('#cart-status').textContent=tr('{title} added to cart',{title:b.title})})
 }
-function bumpCart(hit){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(const n of ['#cart-count','#cart-float b'])$(n)?.animate([{transform:'none'},{transform:`scale(${hit?2.1:1.55})`,offset:.3},{transform:'none'}],{duration:hit?560:420,easing:'cubic-bezier(.3,0,.2,1)'})}
+function bumpCart(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(const n of ['#cart-count','#cart-float b'])$(n)?.animate([{transform:'none'},{transform:`scale(1.55)`,offset:.3},{transform:'none'}],{duration:420,easing:'cubic-bezier(.3,0,.2,1)'})}
 const ICON_PLAY=`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>`,ICON_PAUSE=`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/></svg>`;
 /* ---- Player: one audio element, moves on to the next beat by itself ---- */
 const player=new Audio(),WAVE_BARS=72,wavePeaks=new Map();let nowPlaying=null,trackErrors=0;player.preload='auto';
@@ -240,6 +208,7 @@ function setPlaying(on){setToggle(on);$('#player-bar').classList.toggle('is-play
 /* The cover of the beat that plays is stamped once more and shows its real sound wave. */
 function liveCovers(on=isToggleOn()){
  const peaks=nowPlaying&&wavePeaks.get(nowPlaying.id),at=nowPlaying?player.currentTime/trackLength():0;
+ document.body.classList.toggle('is-sounding',!!on);document.body.style.setProperty('--level',on?(peaks?.[Math.min(WAVE_BARS-1,Math.floor(at*WAVE_BARS))]??.4).toFixed(2):0);
  for(const button of $$('.cover-play')){
   const cover=button.closest('.track-card,.cover'),live=on&&button.dataset.play===nowPlaying?.id;cover.classList.toggle('is-live',live);if(!live)continue;
   const wave=cover.querySelector('.cover-wave');if(peaks&&wave.dataset.of!==nowPlaying.id){wave.dataset.of=nowPlaying.id;wave.innerHTML=Array.from({length:WAVE_BARS/2},(_,i)=>`<i style="--h:${Math.round(Math.max(peaks[i*2],peaks[i*2+1])*100)}%"></i>`).join('')}
