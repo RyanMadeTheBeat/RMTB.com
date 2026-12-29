@@ -1,0 +1,7 @@
+{"level": 3, "use": "personal", "core": "today's objective as the hero, today's tasks by name with ticks, day number of 90, above small today's business lesson and its action", "asked": "none in this request; the page it comes from is cobalt and near-black, their brand colours", "theme": null, "manner": null, "play": false, "build": "groceries",
+"ideas": [
+ {"name": "Seven pads", "body": "list, with a row of drum machine pads for the week", "move": "tiles", "holds": "each pad is a day, its fill shows tasks done that day", "own": true, "ground": ["#3558E6", "#2A47C4", "#FFFFFF", "#14235E", "#22357F"], "rows": "tick box, task in 15, one line or two", "fit": 5, "calm": false},
+ {"name": "Fret progress", "body": "level, a guitar neck for the 90 days", "move": "level", "holds": "the lit frets show the weeks passed", "own": true, "ground": ["#3558E6", "#2A47C4", "#FFFFFF", "#14235E", "#22357F"], "rows": "tick box, task in 15", "fit": 3, "calm": false},
+ {"name": "Day digits", "body": "next, the day number as large digits", "move": "digits", "holds": "the digits are the day of the plan", "own": true, "ground": ["#3558E6", "#2A47C4", "#FFFFFF", "#14235E", "#22357F"], "rows": "tick box, task in 15", "fit": 2, "calm": false},
+ {"name": "Plain objective", "body": "list, the objective in type and one box for the lesson", "move": "split", "holds": "the box holds today's lesson", "own": true, "ground": ["#3558E6", "#2A47C4", "#FFFFFF", "#14235E", "#22357F"], "rows": "tick box, task in 15", "fit": 4, "calm": true}
+]}
