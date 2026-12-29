@@ -168,6 +168,10 @@ function startEditing(d,fromLocal){
   const list=peeked.spot?document.querySelectorAll(peeked.spot.q):[],spot=el||list[peeked.spot?.n]||list[0];if(spot){if(spot.isContentEditable)spot.focus({preventScroll:true});if(el)select(el)}
   document.fonts.ready.then(go)
  }
+ /* A short press on Option closes the editor again, at the same place on the page. Option together with another key or the mouse still works as usual, and unsaved changes are asked about first. */
+ let tap=0;addEventListener('keydown',e=>{if(!e.repeat)tap=e.key==='Alt'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey?performance.now():0},true);
+ for(const type of ['pointerdown','blur'])addEventListener(type,()=>{tap=0},true);
+ addEventListener('keyup',e=>{if(e.key!=='Alt'||!tap||performance.now()-tap>600)return;tap=0;e.preventDefault();jump(here()+'?lang='+LANG+keepBeat,{back:true,y:scrollY})},true);
  bar.onclick=async e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){setLang(l);return}const c=e.target.closest('[data-e]')?.dataset.e;if(!c)return;
   if(c==='save')saveAll();
   else if(c==='reset'){if(!confirm('Remove all your changes on this page?'))return;try{await saveSite(page,{items:{},blocks:[]});const all=load('edits',{});delete all[page];save('edits',all);dirty=false;location.reload()}catch{showToast('Could not reset the page. Try again.')}}

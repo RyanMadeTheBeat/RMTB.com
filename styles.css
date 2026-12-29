@@ -36,9 +36,9 @@ body{background:#0c0d10;color:#f4f4f1}
 .cover-art,.cover-art[class*="art-"]{background-image:none!important;background-size:cover;background-position:center}
 .cover-art:before,.cover-art:after{display:none}
 .manifesto p{color:#f4f4f1}
-.journal-image.journal-1{background-image:linear-gradient(0deg,#08090b80,transparent 50%),url('assets/news/storm.jpg');background-size:cover;background-position:center}
-.journal-image.journal-2{background-image:linear-gradient(0deg,#08090b80,transparent 50%),url('assets/news/stage-lights.jpg');background-size:cover;background-position:center}
-.journal-image.journal-3{background-image:linear-gradient(0deg,#08090b80,transparent 50%),url('assets/news/drums.jpg');background-size:cover;background-position:center}
+.journal-image.journal-1{background-image:linear-gradient(0deg,#08090b99,transparent 34%),url('assets/gear/microphone.svg');background-size:cover;background-position:center}
+.journal-image.journal-2{background-image:linear-gradient(0deg,#08090b99,transparent 34%),url('assets/gear/cassette.svg');background-size:cover;background-position:center}
+.journal-image.journal-3{background-image:linear-gradient(0deg,#08090b99,transparent 34%),url('assets/gear/turntable.svg');background-size:cover;background-position:center}
 .journal-image:before{display:none}
 .about-art{padding:0;overflow:hidden;background:#171820;aspect-ratio:1.05}.about-art img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 42%;filter:saturate(.8)}
 .hero-photo[data-hero="brick"] .hero-shade{background:radial-gradient(ellipse 43% 62% at 53% 52%,transparent 0 54%,#08090b20 64%,#08090b78 82%,#08090bf5 101%),radial-gradient(ellipse 22% 28% at 53% 18%,transparent 0 54%,#08090b28 70%,#08090bbf 100%),linear-gradient(90deg,#08090bf2 0%,#08090b94 25%,#08090b12 57%),linear-gradient(0deg,#08090bf0 0%,#08090b9c 12%,transparent 43%)}
@@ -568,6 +568,7 @@ body:not(.is-editing) .hero h1{position:absolute;width:1px;height:1px;margin:0;o
 .hero+.ticker{height:auto;padding:clamp(18px,2vw,30px) 0;background:#0d0e12;border-block:1px solid #24272f;font:900 clamp(46px,5.4vw,88px)/1 'Barlow Condensed',sans-serif;letter-spacing:0}
 .hero+.ticker>div{display:flex;width:max-content;font:inherit;letter-spacing:inherit;word-spacing:normal;animation:band 64s linear infinite}@keyframes band{to{transform:translateX(-50%)}}
 .hero+.ticker p{display:flex;align-items:center;flex:none;margin:0;color:#f4f4f1}.hero+.ticker em{font-style:normal;color:transparent;-webkit-text-stroke:1.6px #8d92a0}.hero+.ticker .tk-dot{flex:none;width:.2em;height:.2em;margin:0 .42em;background:#dd4a3e}
+.hero+.ticker span{color:inherit;font-size:inherit}.about-art{background:#1a1c22}.about-art img[src$='.svg']{object-position:center;filter:none}
 /* Arena scoreboard on the Beats page */
 .library-side{display:flex;flex-direction:column;align-items:flex-end;gap:16px}
 .scoreboard{display:flex;align-items:stretch;padding:5px;border:1px solid #34384a;border-radius:10px;background:#14161d;box-shadow:0 14px 34px #0009}
@@ -589,23 +590,7 @@ body:not(.is-editing) .hero h1{position:absolute;width:1px;height:1px;margin:0;o
 .edit-lang{display:flex;flex:none;gap:2px;padding:2px;border:1px solid #3a3c44;border-radius:11px}.edit-bar .edit-lang [aria-pressed="true"]{background:#f4f4f1;color:#0c0d10;font-weight:600}
 .is-editing .added-block[data-type=text]{cursor:text}
 .edit-bar .is-main{position:sticky;right:0;box-shadow:-10px 0 14px #191b20}
-/* ==== Language change: one lightning strike, no flicker. Only finished pictures move, so it stays light. ==== */
-.lang-light{position:fixed;inset:0;z-index:90;pointer-events:none;view-transition-name:lang-light;animation:light-out 1s linear both}
-.lang-glow{z-index:89;view-transition-name:lang-glow;background:radial-gradient(ellipse 60% 75% at 50% 40%,#4169ff66,#4169ff24 50%,#4169ff00 85%)}
-.lang-light svg{display:block;width:100%;height:100%;overflow:visible}.lang-light path{fill:none;stroke-linejoin:bevel;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .b-glow path{stroke:#4169ff;stroke-opacity:.045;stroke-linejoin:round;stroke-width:104}.b-glow path:nth-child(2){stroke-width:84}.b-glow path:nth-child(3){stroke-width:66}.b-glow path:nth-child(4){stroke-width:50}.b-glow path:nth-child(5){stroke-width:36}.b-glow path:nth-child(6){stroke-width:25}.b-halo path{stroke:#5c80ff;stroke-opacity:.6;stroke-width:16}.b-halo .twig{stroke-opacity:.35;stroke-width:8}.b-core path{stroke:#dfe7ff;stroke-width:5}.b-core .twig{stroke:#c9d5ff;stroke-width:2}
-.lang-light.is-simple{animation:none;view-transition-name:none}
-@keyframes light-out{0%,86%{opacity:1}90%,100%{opacity:0}}
-::view-transition{pointer-events:none}
-html.lang-strike::view-transition-old(root),html.lang-strike::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html.lang-strike::view-transition-new(root){animation:lang-open .72s cubic-bezier(.6,0,.2,1) .2s both}
-::view-transition-group(lang-light){animation:bolt-strike .17s cubic-bezier(.5,0,.9,.6) both,bolt-fade .55s ease-out .3s forwards}
-::view-transition-new(lang-light),::view-transition-new(lang-glow){animation:none}
-::view-transition-group(lang-glow){animation:glow-in .17s ease-out both,bolt-fade .6s ease-out .3s forwards}
-@keyframes glow-in{from{opacity:0}}
-@keyframes lang-open{from{clip-path:polygon(55% 0%,50% 11%,53.5% 19%,47% 33%,52% 42%,45.5% 57%,50% 66%,44% 83%,47.5% 100%,47.5% 100%,44% 83%,50% 66%,45.5% 57%,52% 42%,47% 33%,53.5% 19%,50% 11%,55% 0%)}to{clip-path:polygon(-7% 0%,-12% 11%,-8.5% 19%,-15% 33%,-10% 42%,-16.5% 57%,-12% 66%,-18% 83%,-14.5% 100%,109.5% 100%,106% 83%,112% 66%,107.5% 57%,114% 42%,109% 33%,115.5% 19%,112% 11%,117% 0%)}}
-@keyframes bolt-strike{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
-@keyframes bolt-fade{to{opacity:0}}
 /* ==== Two ways to buy: one block split by a bolt ==== */
 .buy{margin-top:16px;container-type:inline-size}
 .buy-head{display:flex;align-items:center;gap:8px;margin-bottom:9px;color:#fff;font:800 18px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}.buy-head .i{width:18px;height:18px;color:#7f9aff}
@@ -643,7 +628,21 @@ html.lang-strike::view-transition-new(root){animation:lang-open .72s cubic-bezie
 /* ==== Flow: calm while scrolling, soft between pages ==== */
 html.is-scrolling :is(.track-card,.journal-card,.opportunities a){pointer-events:none}
 .is-away *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}html:not(.lang-strike)::view-transition-old(root),html:not(.lang-strike)::view-transition-new(root){animation-duration:.2s;animation-timing-function:ease-out}}
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}html::view-transition-old(root),html::view-transition-new(root){animation-duration:.2s;animation-timing-function:ease-out}}
 .buy .buy-price.is-long{font-size:24px}.buy .buy-price.is-longer{font-size:19px}@container(max-width:270px){.buy .buy-price.is-long{font-size:18px}.buy .buy-price.is-longer{font-size:15px}}
 .currency-pick{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:#b0b2ba}.currency-pick select{max-width:210px;min-height:44px;padding:0 10px;border:1px solid #34363b;border-radius:6px;background:#111319;color:#f4f4f1;font:400 14px/1.2 var(--sans)}.currency-pick select:focus-visible{outline:2px solid #4169ff}
 #cart-money,#checkout-money{display:block;margin:8px 0 12px;font-size:13px;line-height:1.5;color:#b0b2ba}#cart-money:empty,#checkout-money:empty{display:none}#cart-summary .currency-pick{margin:4px 0 12px}[data-page=studio] .currency-pick{display:none}
+/* ==== Scale of the whole site: calmer headings, small texts that can be read ==== */
+html body main :is(.page-intro h1,.about-hero h1,.book-page h1,.book-intro h1){font-size:clamp(40px,4.8vw,70px)}
+html body main .beat-info h1{font-size:clamp(36px,4.2vw,60px)}
+html body main :is(.section h2,.section.opportunities h2,.about-body h2){font-size:clamp(32px,3.5vw,50px)}html body main .opportunities h2{margin-bottom:24px}
+html body main .newsletter h2{font-size:clamp(32px,3.5vw,50px)}html body main .manifesto p{font-size:clamp(26px,3vw,44px)}html body main .manifesto{min-height:0;padding-block:clamp(52px,5vw,76px)}
+html body main .section{padding-block:clamp(48px,5vw,76px)}html body main .page-view{padding-top:clamp(32px,3.6vw,54px);padding-bottom:clamp(56px,6vw,88px)}html body main .about-hero{padding:0 0 40px}html body main .newsletter{padding-block:clamp(44px,4.4vw,64px)}
+html body main .hero{min-height:min(700px,calc(100svh - 135px))}html body main .hero-stamp{width:min(330px,24vw,38vh);margin-bottom:24px}html body main .hero-lede{font-size:17px}
+html body main :is(.hero-cta,.hero-actions .text-link){font-size:18px}html body main .button.hero-cta{min-height:48px;padding-inline:24px;gap:24px}html body main .hero-facts{font-size:17px;padding-block:16px 18px}html body main .hero-facts b{font-size:22px;vertical-align:-1.7px}
+html body main .hero+.ticker{font-size:clamp(26px,2.5vw,40px);padding-block:14px}html body main .hero+.ticker em{-webkit-text-stroke-width:1.1px}html body main .hero+.ticker>div{animation-duration:48s}
+html body main .opp-card h3{font-size:25px}html body main .opp-card>div{padding:16px 18px 20px;gap:7px}html body main .opp-card .i{width:22px;height:22px}html body main .track-name h3{font-size:22px}
+html body .listen-pill{min-height:44px;font-size:16px;padding-inline:20px}
+html body .eyebrow{font-size:12px}html body main .page-intro p,html body main .about-hero p,html body main .about-body p{font-size:16px;line-height:1.55}html body .site-footer :is(.footer-links a,.footer-bottom,.footer-bottom a,.footer-bottom span){font-size:12px}html body main .library-note,html body main .library-bottom,html body main .about-stats span{font-size:12px}
+@media(max-width:700px){html body main .hero{min-height:0}html body main .hero-stamp{width:172px;margin-bottom:18px}html body main .hero-lede{font-size:16px}html body main .hero-facts{padding-block:22px}html body .site-footer{padding-block:44px 90px}}
+@media(prefers-reduced-motion:reduce){html body main .hero+.ticker>div{animation-play-state:paused}}

@@ -69,7 +69,7 @@ function heroStamp(){
 const coverAttrs=(b,extra='')=>`class="${extra} cover-art${ownCover(b)?' custom-cover':''}" style="${ownCover(b)?`background-image:url('${b.cover}')!important`:''}"`;
 const coverInside=(b,small)=>ownCover(b)?'':stampMarkup(b,small);
 /* Google and the lock screen need a picture file, so they get the logo picture. */
-const coverFile=b=>ownCover(b)?b.cover:'assets/covers/default-cover.jpg?v=2';
+const coverFile=b=>ownCover(b)?b.cover:'assets/covers/stamp-cover.jpg';
 const beatFacts=b=>`${b.bpm} BPM${b.key?` · ${escapeHtml(b.key)}`:''}`;
 /* Every beat has its own page, to link to from a video or a post. */
 const beatLink=b=>'beat.html?b='+encodeURIComponent(b.id);
@@ -153,8 +153,6 @@ async function flyToCart(from){
  const add=(cls,parent)=>{const e=document.createElement('div');e.className=cls;e.setAttribute('aria-hidden','true');(parent||document.body).append(e);if(!parent)all.push(e);return e};
  const opt={duration:time,fill:'both'},fade=[{opacity:.5},{opacity:1,offset:.08},{opacity:1,offset:.9},{opacity:0}];
  clearTimeout(sky.rest);sky.flying++;skyLayer('shade').classList.add('is-on');
- const kind=window.nextPower?.()||'star';
- if(kind!=='star'){await powerAttack(kind,from,to,time+90);sky.flying--;if(!sky.flying)sky.shade.classList.remove('is-on');return}
  const path=add('fly-path');path.animate([{transform:`translate(${x0}px,${y0}px)`},{transform:`translate(${to.x}px,${to.y}px)`}],{...opt,easing:'cubic-bezier(.5,.05,.55,.95)'});
  if(sky.flying===1)add('fly-halo',path).animate(fade,opt);
  const tail=add('fly-tail',path),length=Math.min(460,way*.7);tail.style.width=length+'px';tail.style.left=-length+'px';
