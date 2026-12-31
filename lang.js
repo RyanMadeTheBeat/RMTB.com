@@ -137,3 +137,5 @@ let steadyWidth=innerWidth,steadyTimer;addEventListener('resize',()=>{if(innerWi
 /* Remember the language of a ?lang link on the following pages too. */
 if(isLang(new URLSearchParams(location.search).get('lang')))try{localStorage.setItem('ryanbeats-lang',LANG)}catch{}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(b)setLang(b.dataset.lang)});
+/* Texts wait until the published ones are in place, so an old text never shows first. Never longer than 2.5 seconds. */
+document.documentElement.classList.add('is-waiting');setTimeout(()=>document.documentElement.classList.remove('is-waiting'),2500);

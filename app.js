@@ -202,8 +202,8 @@ function setToggle(on){const t=$('#player-toggle');t.innerHTML=on?ICON_PAUSE:ICO
 function isToggleOn(){return $('#player-toggle').dataset.on==='1'}
 function fmtTime(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 function setPlaying(on){setToggle(on);$('#player-bar').classList.toggle('is-playing',on);$$('.cover-play').forEach(x=>{const mine=on&&x.dataset.play===nowPlaying?.id;x.classList.toggle('is-playing',mine);x.innerHTML=mine?ICON_PAUSE:ICON_PLAY});liveCovers(on)}
-/* Home page: the loose piece slides in, then the record turns slowly while the light stays still. */
-function heroDisc(){const d=$('.hero-disc');if(!d||d.dataset.on||matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.dataset.on=1;d.classList.add('is-whole');const turn=[...d.querySelectorAll('[data-src]')];Promise.all([new Promise(r=>setTimeout(r,750)),...turn.map(i=>{i.src=i.dataset.src;return i.decode()})]).then(()=>d.classList.add('is-turning'),()=>{})}
+/* Home page: the loose piece glides in, the whole record takes over without a visible change, and then it slowly gathers speed. The light stays still. */
+function heroDisc(){const d=$('.hero-disc');if(!d||d.dataset.on||matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.dataset.on=1;d.classList.add('is-whole');const turn=[...d.querySelectorAll('[data-src]')];Promise.all([new Promise(r=>setTimeout(r,1150)),...turn.map(i=>{i.srcset=i.dataset.srcset;i.src=i.dataset.src;return i.decode()})]).then(()=>d.classList.add('is-turning'),()=>{})}
 /* The cover of the beat that plays is stamped once more and shows its real sound wave. */
 function liveCovers(on=isToggleOn()){
  const peaks=nowPlaying&&wavePeaks.get(nowPlaying.id),at=nowPlaying?player.currentTime/trackLength():0;
@@ -374,7 +374,7 @@ function drawVersion(){
 /* The mail starts with a subject and a few questions, in the visitor's language. */
 document.addEventListener('click',e=>{const a=e.target.closest('[data-collab-mail]');if(a&&!document.body.classList.contains('is-editing'))a.href=a.href.split('?')[0]+'?subject='+encodeURIComponent(tr('Collaboration with Puzzle Entertainment'))+'&body='+encodeURIComponent(tr('Who I am:')+'\n\n'+tr('What I do:')+'\n\n'+tr('What I would like to make:')+'\n\n'+tr('Link:')+' ')},true);
 /* Draws everything from what is in memory right now. */
-function drawAll(){if(siteData.settings)settings={...settings,...siteData.settings};setWords(siteData.words);orderGroups(siteData.order);renderBeats();renderJournal();renderCart();applySettings();fillCurrencyMenus()}
+function drawAll(){if(siteData.settings)settings={...settings,...siteData.settings};setWords(siteData.words);orderGroups(siteData.order);renderBeats();renderJournal();renderCart();applySettings();fillCurrencyMenus();document.documentElement.classList.remove('is-waiting')}
 /* What this browser saw last time is shown at once. The newest comes right after, and the page is only drawn again if something is different. */
 function useKept(){
  if(EDITING||PAGE==='studio'||PAGE==='admin'||load('site-for','')!==siteFor())return false;
@@ -392,7 +392,7 @@ async function init(){
 /* Hover effects rest while the page moves, and the ticker stops when nobody sees it. */
 function initFlow(){
  let rest;addEventListener('scroll',()=>{if(rest)clearTimeout(rest);else document.documentElement.classList.add('is-scrolling');rest=setTimeout(()=>{rest=0;document.documentElement.classList.remove('is-scrolling')},110)},{passive:true});
- const seen=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('is-away',!e.isIntersecting)));$$('.ticker,.hero-disc').forEach(e=>seen.observe(e))
+ const seen=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('is-away',!e.isIntersecting)));$$('.ticker,.hero-disc,.manifesto').forEach(e=>seen.observe(e))
 }
 initFlow();
 init();
