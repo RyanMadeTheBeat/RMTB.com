@@ -36,8 +36,12 @@ function mixSite(){siteData={...publicSite};if(mineReady&&!seesPublic())for(cons
 const siteFor=()=>`${signedInHere()} ${seesPublic()}`;
 async function loadMine(){
  mine={};mineReady=false;if(!signedInHere())return;
- if(await isAdmin()){mine=Object.fromEntries(cloudOk(await (await cloud()).from('site_versions').select('page,data,base')).map(r=>[r.page,{data:r.data,base:r.base}]));mineReady=true}
+ if(await isAdmin()){mine=Object.fromEntries(cloudOk(await (await cloud()).from('site_versions').select('page,data,base')).map(r=>[r.page,{data:r.data,base:r.base}]));mineReady=true;loadUndo()}
 }
+/* Undo comes along only for the people who run the site. See undo.js. */
+var asOne=(label,vars,fn)=>fn();
+let undoAsked=false;
+function loadUndo(){if(undoAsked)return;undoAsked=true;const s=document.createElement('script');s.src='undo.js?v=1';document.head.append(s)}
 async function loadSite(){
  const own=loadMine().catch(e=>console.warn('Own version not loaded',e));
  try{publicSite=Object.fromEntries((await cloudFetch('site_content?select=page,data')).map(r=>[r.page,r.data]))}catch(e){console.warn('Site content not loaded',e);mineReady=false;await own;mineReady=false;siteData=load('site',{});return}

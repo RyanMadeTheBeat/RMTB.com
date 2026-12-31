@@ -20,7 +20,7 @@ function migrateLegacyCopy(){
  save('settings',settings);save('orders',orders);
 }
 function showToast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800)}
-const PAGE=document.body.dataset.page||'home',PAGE_URLS={home:'index.html',library:'beats.html',news:'news.html',about:'about.html',book:'book.html',collab:'collab.html',admin:'studio.html'};
+const PAGE=document.body.dataset.page||'home',PAGE_URLS={home:'index.html',library:'beats.html',artists:'artists.html',news:'news.html',about:'about.html',book:'book.html',collab:'collab.html',admin:'studio.html'};
 const EDITING=new URLSearchParams(location.search).has('edit');
 function focusSearch(){if(PAGE==='library'){$('#beat-search')?.focus()}else goTo('beats.html?focus=search')}
 /* A beat without its own cover gets a stamp with its name. Shape and colour are dealt out in the order the beats were added, in the classic colours of ink pads. Six shapes and seven inks make 42 different ones in a row. */
@@ -107,6 +107,30 @@ function renderBeats(){renderRooms();renderBeatPage();const featured=beats.filte
 /* The menu can sort, or pick a genre. A genre picked there and the round buttons always say the same thing. */
 function pickGenre(g){$$('.filter-pill').forEach(b=>b.classList.toggle('active',b.dataset.genre===g));const menu=$('#sort-beats');if(menu.value.startsWith('genre:'))menu.value=g==='All'?'featured':'genre:'+g;applyBeatFilters()}
 function applyBeatFilters(){if(!$('#beat-grid')){setPlaying(isToggleOn());return}const query=($('#beat-search')?.value||'').trim().toLowerCase(),genre=$('.filter-pill.active')?.dataset.genre||'All',sort=$('#sort-beats')?.value||'featured';let filtered=inRoom().filter(b=>(genre==='All'||b.genre===genre)&&`${b.title} ${b.genre} ${b.mood} ${b.key} ${MAKERS[makerOf(b)].name}`.toLowerCase().includes(query));if(sort==='newest')filtered=[...filtered].sort((a,b)=>String(b.created).localeCompare(String(a.created)));if(sort==='price-low')filtered=[...filtered].sort((a,b)=>a.price-b.price);$('#beat-grid').innerHTML=filtered.length?filtered.map(cardMarkup).join(''):`<div class="empty-state">${tr(ROOM&&!inRoom().length?'Nothing here yet. New beats show up in this room.':'No beats match your search yet.')}</div>`;$('#beat-visible-count').textContent=filtered.length;setPlaying(isToggleOn())}
+/* Artists and the songs they have made at Puzzle. Kept as "artist-list" with the rest of the site's content, so changes wait in your own version until they are published. */
+const artists=()=>(siteData['artist-list']?.list||[]).filter(a=>a?.id&&a.name),mediaFile=u=>/^[\w:/.-]+$/.test(u||'')&&u.startsWith(MEDIA_BASE)?u:'';
+const songsOf=a=>(a.songs||[]).filter(s=>mediaFile(s.media)).map(s=>({id:s.id,title:s.title,year:s.year,seconds:s.seconds,peaks:s.peaks?.length===72?s.peaks:null,audioUrl:s.media,song:true,artist:a.name,artistId:a.id,photo:mediaFile(a.photo)}));
+const findTrack=id=>beats.find(b=>b.id===id)||artists().flatMap(songsOf).find(s=>s.id===id)||(shared.now?.id===id?shared.now:undefined);
+const inLang=t=>t?.[LANG]||t?.[LANG==='sv'?'en':'sv']||'',ARTIST_LINKS={spotify:'Spotify',apple:'Apple Music',youtube:'YouTube',instagram:'Instagram',tiktok:'TikTok'};
+const artistPhoto=(a,alt='')=>mediaFile(a.photo)?`<img src="${a.photo}" alt="${escapeHtml(alt)}" decoding="async"/>`:'<span class="no-photo"><img src="assets/brand/puzzle-mark.webp" width="192" height="192" alt=""/></span>';
+function renderArtists(){
+ const all=artists(),mayEdit=mineReady&&!seesPublic()&&!EDITING;
+ /* No artists yet: visitors do not get a link to an empty page. */
+ $$('[data-nav=artists]').forEach(x=>x.hidden=!all.length&&!signedInHere());
+ const grid=$('#artist-grid');if(!grid)return;
+ const id=EDITING?null:new URLSearchParams(location.search).get('a'),a=all.find(x=>x.id===id),host=$('#artist-page');
+ $('#artist-index').hidden=!!id;$('#artists-view').classList.toggle('is-empty',!id&&!all.length);host.hidden=!id;
+ if(!id)grid.innerHTML=all.length?all.map(x=>`<a class="artist-card" href="artists.html?a=${encodeURIComponent(x.id)}"><div class="artist-photo">${artistPhoto(x)}</div><h3>${escapeHtml(x.name)}</h3>${inLang(x.line)?`<p>${escapeHtml(inLang(x.line))}</p>`:''}</a>`).join(''):mayEdit?'':`<p class="artist-none">${tr('The first artists will be here soon.')}</p>`;
+ else{
+  const back=`<a class="beat-back" href="artists.html">← ${tr('All artists')}</a>`,songs=a?songsOf(a):[],links=a?Object.entries(ARTIST_LINKS).filter(([k])=>/^https:\/\//.test(a.links?.[k]||'')):[];
+  host.innerHTML=!a?`${back}<h1>${tr('This artist is not here.')}</h1>`:`${back}<div class="artist-head"><div class="artist-photo">${artistPhoto(a,a.name)}</div><div><h1>${escapeHtml(a.name)}</h1>${inLang(a.line)?`<p class="artist-line">${escapeHtml(inLang(a.line))}</p>`:''}${inLang(a.about)?`<p class="artist-about">${escapeHtml(inLang(a.about)).replaceAll('\n','<br>')}</p>`:''}${links.length?`<div class="artist-links">${links.map(([k,n])=>`<a href="${escapeHtml(a.links[k])}" target="_blank" rel="noopener">${n}</a>`).join('')}</div>`:''}</div></div>${songs.length?`<h2>${tr('Made at Puzzle')}</h2><div class="song-list">${songs.map(s=>`<div class="song-row" data-track="${s.id}"><button class="cover-play" data-play="${s.id}" aria-label="${escapeHtml(tr('Play {title}',{title:s.title}))}">${ICON_PLAY}</button><div class="song-name" data-play="${s.id}"><b>${escapeHtml(s.title)}</b>${s.year?`<small>${escapeHtml(s.year)}</small>`:''}</div><div class="cover-wave" aria-hidden="true"></div><span class="song-time">${s.seconds?fmtTime(s.seconds):''}</span></div>`).join('')}</div>`:''}`;
+  document.title=(a?a.name:tr('This artist is not here.'))+' | Puzzle Entertainment';
+  let robots=$('meta[name=robots]');if(!a&&!robots){robots=document.createElement('meta');robots.name='robots';robots.content='noindex';document.head.append(robots)}else if(a)robots?.remove();
+  if(a)for(const [q,v] of [['meta[property="og:title"]',a.name+' | Puzzle Entertainment'],['meta[name=description]',tr('Listen to {name}. Music made at Puzzle Entertainment.',{name:a.name})]]){const e=$(q);if(e){langSource.delete(e.getAttributeNode('content'));e.setAttribute('content',v)}}
+ }
+ setPlaying(isToggleOn());
+ if(mayEdit){if(window.artistTools)artistTools(a);else if(!$('#artist-admin')){const s=document.createElement('script');s.id='artist-admin';s.src='artistadmin.js?v=1';s.onload=()=>renderArtists();document.head.append(s)}}
+}
 const POST_TAGS=new Set(['P','DIV','BR','B','STRONG','I','EM','H2','H3','UL','OL','LI','BLOCKQUOTE','A','HR','IMG']);
 function cleanHtml(html){
  const doc=new DOMParser().parseFromString(String(html||''),'text/html');
@@ -197,7 +221,7 @@ const ICON_PLAY=`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentC
 const HOST=(()=>{try{return window.top!==window&&window.top.puzzlePlayer?window.top:window}catch{return window}})(),FRAMED=HOST!==window;
 if(!FRAMED)window.puzzlePlayer={audio:new Audio(),peaks:new Map(),now:null,live:window};
 const shared=HOST.puzzlePlayer,player=shared.audio,WAVE_BARS=72,wavePeaks=shared.peaks,mediaKeys=HOST.navigator.mediaSession;let nowPlaying=null,trackErrors=0;player.preload='auto';
-const queue=()=>{const own=inRoom().filter(b=>b.audioUrl);return own.some(b=>b.id===nowPlaying?.id)?own:beats.filter(b=>b.audioUrl)};
+const queue=()=>{if(nowPlaying?.song){const a=artists().find(x=>x.id===nowPlaying.artistId),own=a?songsOf(a):[];return own.some(s=>s.id===nowPlaying.id)?own:[nowPlaying]}const own=inRoom().filter(b=>b.audioUrl);return own.some(b=>b.id===nowPlaying?.id)?own:beats.filter(b=>b.audioUrl)};
 function setToggle(on){const t=$('#player-toggle');t.innerHTML=on?ICON_PAUSE:ICON_PLAY;t.dataset.on=on?'1':'0';t.setAttribute('aria-label',tr(on?'Pause':'Play'))}
 function isToggleOn(){return $('#player-toggle').dataset.on==='1'}
 function fmtTime(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -209,14 +233,14 @@ function liveCovers(on=isToggleOn()){
  const peaks=nowPlaying&&wavePeaks.get(nowPlaying.id),at=nowPlaying?player.currentTime/trackLength():0;
  document.body.classList.toggle('is-sounding',!!on);document.body.style.setProperty('--level',on?(peaks?.[Math.min(WAVE_BARS-1,Math.floor(at*WAVE_BARS))]??.4).toFixed(2):0);
  for(const button of $$('.cover-play')){
-  const cover=button.closest('.track-card,.cover'),live=on&&button.dataset.play===nowPlaying?.id;cover.classList.toggle('is-live',live);if(!live)continue;
+  const cover=button.closest('.track-card,.cover,.song-row'),live=on&&button.dataset.play===nowPlaying?.id;cover.classList.toggle('is-live',live);if(!live)continue;
   const wave=cover.querySelector('.cover-wave');if(peaks&&wave.dataset.of!==nowPlaying.id){wave.dataset.of=nowPlaying.id;wave.innerHTML=Array.from({length:WAVE_BARS/2},(_,i)=>`<i style="--h:${Math.round(Math.max(peaks[i*2],peaks[i*2+1])*100)}%"></i>`).join('')}
   [...wave.children].forEach((bar,i,all)=>bar.classList.toggle('on',i<=at*all.length))
  }
 }
 function showTrack(b){
- $('#player-title').textContent=b.title;$('#player-artist').textContent=[tr(b.genre),b.bpm&&b.bpm+' BPM',b.key].filter(Boolean).join(' · ');
- const add=$('#player-add');add.textContent=`+ ${fmt(b.price)}`;add.setAttribute('aria-label',`${licenseText('head')}: ${b.title}, ${licenseName('Commercial')}, ${fmt(b.price)}`);add.onclick=e=>addToCart(b.id,0);
+ $('#player-title').textContent=b.title;$('#player-artist').textContent=b.song?b.artist:[tr(b.genre),b.bpm&&b.bpm+' BPM',b.key].filter(Boolean).join(' · ');
+ const add=$('#player-add');add.hidden=!!b.song;if(!b.song)add.textContent=`+ ${fmt(b.price)}`;if(!b.song)add.setAttribute('aria-label',`${licenseText('head')}: ${b.title}, ${licenseName('Commercial')}, ${fmt(b.price)}`);add.onclick=e=>addToCart(b.id,0);
  const many=queue().length>1;$('#player-prev').hidden=$('#player-next').hidden=!many;
 }
 /* Volume knob: drag it up or right, scroll on it or use the arrow keys. It is remembered to the next visit. Phones use their own volume buttons. */
@@ -238,24 +262,24 @@ function startVolume(){
 }
 /* Shows the strip with this beat. Does not touch the sound. */
 function showPlayer(b){
- const bar=$('#player-bar');showTrack(b);bar.classList.add('visible');bar.inert=false;
+ const bar=$('#player-bar');showTrack(b);bar.classList.add('visible');bar.inert=false;if(b.peaks)wavePeaks.set(b.id,b.peaks);
  drawWave(wavePeaks.get(b.id));updateWave();loadWave(b);
- const src=coverFile(b),art=$('#player-cover');art.style.backgroundImage=ownCover(b)?`url("${src}")`:'none';art.innerHTML=coverInside(b,true);if(mediaKeys)mediaKeys.metadata=new HOST.MediaMetadata({title:b.title,artist:'Puzzle Entertainment',artwork:[{src:new URL(src,location.href).href}]});
+ const src=b.song?b.photo||'assets/covers/puzzle-cover.jpg':coverFile(b),art=$('#player-cover');art.classList.toggle('is-photo',!!b.song);art.style.backgroundImage=b.song||ownCover(b)?`url("${src}")`:'none';art.innerHTML=b.song?'':coverInside(b,true);if(mediaKeys)mediaKeys.metadata=new HOST.MediaMetadata({title:b.title,artist:b.song?b.artist:'Puzzle Entertainment',artwork:[{src:new URL(src,location.href).href}]});
  return bar
 }
 function openPlayer(id){
- const b=beats.find(x=>x.id===id);if(!b?.audioUrl)return;
+ const b=findTrack(id);if(!b?.audioUrl)return;
  if(nowPlaying?.id===id){togglePreview();return}
  nowPlaying=shared.now=b;player.src=b.audioUrl;const bar=showPlayer(b);
  /* A row that would end up half behind the player moves up just enough to be seen. */
- const row=$$('.track-card').find(x=>x.dataset.track===id),hidden=row?row.getBoundingClientRect().bottom+12-(innerHeight-bar.offsetHeight):0;if(hidden>0&&hidden<row.offsetHeight+bar.offsetHeight+12)scrollBy({top:hidden,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+ const row=$$('.track-card,.song-row').find(x=>x.dataset.track===id),hidden=row?row.getBoundingClientRect().bottom+12-(innerHeight-bar.offsetHeight):0;if(hidden>0&&hidden<row.offsetHeight+bar.offsetHeight+12)scrollBy({top:hidden,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  playPreview()
 }
 function playPreview(){if(nowPlaying)player.play().catch(e=>{if(e.name==='NotAllowedError'){setPlaying(false);showToast(tr('Press play to start the preview.'))}})}
 function stopPreview(){player.pause();nowPlaying=shared.now=null;setPlaying(false);renderBoard()}
 function togglePreview(){if(!nowPlaying)return;if(player.paused)playPreview();else player.pause()}
 function stepTrack(n){const q=queue(),at=q.findIndex(b=>b.id===nowPlaying?.id);if(!q.length)return;const next=q[(at+n+q.length)%q.length];if(next.id===nowPlaying?.id){player.currentTime=0;playPreview()}else openPlayer(next.id)}
-const trackLength=()=>isFinite(player.duration)&&player.duration>0?player.duration:30;
+const trackLength=()=>isFinite(player.duration)&&player.duration>0?player.duration:nowPlaying?.seconds||30;
 function seekTo(t){if(nowPlaying&&isFinite(player.duration)){player.currentTime=Math.min(player.duration-.05,Math.max(0,t));updateWave()}}
 function drawWave(peaks){$('#player-wave').innerHTML=Array.from({length:WAVE_BARS},(_,i)=>`<i class="wave-bar" style="--h:${Math.round((peaks?peaks[i]:.18)*100)}%"></i>`).join('')}
 /* The bars show the real loudness of the beat. */
@@ -270,7 +294,8 @@ function bindPlayer(){
  const gone=new AbortController(),on=(type,f)=>player.addEventListener(type,()=>{if(shared.live===window)f()},{signal:gone.signal});if(FRAMED)addEventListener('pagehide',()=>gone.abort());
  on('timeupdate',updateWave);on('loadedmetadata',updateWave);
  on('playing',()=>{trackErrors=0;setPlaying(true)});on('pause',()=>setPlaying(false));
- on('ended',()=>stepTrack(1));
+ /* Beats go on for ever, an artist's songs stop after the last one. */
+ on('ended',()=>{if(nowPlaying?.song&&queue().at(-1).id===nowPlaying.id)setPlaying(false);else stepTrack(1)});
  on('error',()=>{if(!nowPlaying)return;setPlaying(false);showToast(tr('Could not load this preview.'));if(++trackErrors<queue().length)stepTrack(1)});
  startVolume();$('#player-toggle').onclick=togglePreview;$('#player-next').onclick=()=>stepTrack(1);$('#player-prev').onclick=()=>player.currentTime>3?seekTo(0):stepTrack(-1);
  $('#player-close').onclick=()=>{const bar=$('#player-bar');bar.classList.remove('visible');bar.inert=true;stopPreview()};
@@ -282,12 +307,12 @@ function bindPlayer(){
 }
 /* A page that opens while a beat is chosen takes over the strip where the last page left it. */
 function carryOn(){
- shared.live=window;const b=shared.now&&(beats.find(x=>x.id===shared.now.id)||shared.now);
- if(b){nowPlaying=shared.now=b;const bar=$('#player-bar');bar.style.transition='none';showPlayer(b);setPlaying(!player.paused);if(player.ended)stepTrack(1);requestAnimationFrame(()=>bar.style.transition='')}
+ shared.live=window;const b=shared.now&&(findTrack(shared.now.id)||shared.now);
+ if(b){nowPlaying=shared.now=b;const bar=$('#player-bar');bar.style.transition='none';showPlayer(b);setPlaying(!player.paused);if(player.ended&&!b.song)stepTrack(1);requestAnimationFrame(()=>bar.style.transition='')}
  HOST.puzzleReady(window)
 }
 /* Moving around the site. Same addresses and the same back button as always. */
-const SITE_PAGE=/\/(?:(?:index|beats|beat|news|about|book|collab)\.html)?$/,pageOf=u=>{const x=new URL(u,location.href);x.hash='';return x.href};
+const SITE_PAGE=/\/(?:(?:index|beats|beat|artists|news|about|book|collab)\.html)?$/,pageOf=u=>{const x=new URL(u,location.href);x.hash='';return x.href};
 const keepsMusic=u=>u.origin===location.origin&&SITE_PAGE.test(u.pathname)&&!u.searchParams.has('edit');
 function goTo(to){const u=new URL(to,location.href);if(nowPlaying&&keepsMusic(u))HOST.puzzleGo(u.href);else HOST.location.href=u.href}
 document.addEventListener('click',e=>{
@@ -328,7 +353,7 @@ function renderAdmin(panel='overview'){const host=$('#admin-content');const titl
 else if(panel==='orders'){const gross=orders.reduce((s,o)=>s+o.total,0),paid=orders.filter(o=>o.status==='Paid').reduce((s,o)=>s+o.total,0);host.innerHTML=`<div class="admin-section-head"><div><h3>Sales & tax records</h3><p>Review orders, export records and reconcile them with your payment provider.</p></div><button class="admin-action" id="export-csv"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg> EXPORT CSV</button></div><div class="tax-note"><b>Swedish VAT information:</b> A VAT exemption may apply at annual turnover of up to SEK 120,000 if the conditions are met. The exemption ends with the sale that takes you over the threshold. Digital services to consumers in other EU countries may follow different VAT rules. Confirm your situation with the Swedish Tax Agency or an accountant before launch. <a href="https://www.skatteverket.se/foretag/moms/momsregistrering/momsbefrielseforarsomsattningpahogst80000kronor.4.3152d9ac158968eb8fd1efe.html" target="_blank" rel="noreferrer">Read more <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a></div><div class="tax-dashboard-head"><select id="tax-mode"><option ${settings.taxMode==='Not VAT registered'?'selected':''}>Not VAT registered</option><option ${settings.taxMode==='VAT registered'?'selected':''}>VAT registered</option><option ${settings.taxMode==='Unsure — check'?'selected':''}>Unsure — check</option></select><select id="vat-rate"><option value="25" ${settings.vatRate===25?'selected':''}>25% standard</option><option value="6" ${settings.vatRate===6?'selected':''}>6% (check applicability)</option><option value="0" ${settings.vatRate===0?'selected':''}>0% / VAT exempt (check applicability)</option></select><button class="plain-button" id="save-tax">Save settings</button></div><div class="admin-cards"><div class="metric-card"><div class="metric-top">TOTAL ORDER VALUE</div><div class="metric-value">${fmt(gross)}</div><div class="metric-caption">including unpaid demo orders</div></div><div class="metric-card"><div class="metric-top">VERIFIED PAYMENTS</div><div class="metric-value">${fmt(paid)}</div><div class="metric-caption">confirmed orders</div></div><div class="metric-card"><div class="metric-top">VAT STATUS</div><div class="metric-value" style="font-size:17px">${settings.taxMode}</div><div class="metric-caption">set by the seller</div></div><div class="metric-card"><div class="metric-top">ESTIMATED VAT RESERVE</div><div class="metric-value">${fmt(settings.taxMode==='VAT registered'?paid*settings.vatRate/(100+settings.vatRate):0)}</div><div class="metric-caption">estimated on paid orders only · not tax advice</div></div></div><section class="admin-card" style="margin-top:15px"><div class="admin-card-head"><h3>Order register</h3><small>CUSTOMER DATA · LOCAL DEMO DATA</small></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>ORDER</th><th>DATE</th><th>CUSTOMER</th><th>PAYMENT</th><th>STATUS</th><th>AMOUNT</th></tr></thead><tbody>${orders.length?orders.map(o=>`<tr><td>${o.id}</td><td>${new Date(o.date).toLocaleDateString('en-GB')}</td><td>${o.email}</td><td>${o.method==='swish'?'Swish':'Card'}</td><td>${o.status}</td><td>${fmt(o.total)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty-state">No orders yet.</td></tr>'}</tbody></table></div></section>`;$('#tax-mode').onchange=e=>{settings.taxMode=e.target.value};$('#vat-rate').onchange=e=>{settings.vatRate=Number(e.target.value)};$('#save-tax').onclick=()=>{settings.taxMode=$('#tax-mode').value;settings.vatRate=Number($('#vat-rate').value);save('settings',settings);renderAdmin('orders');showToast('VAT settings saved in this browser.')};$('#export-csv').onclick=exportOrders}
 else if(panel==='news'){host.innerHTML=`<div class="admin-section-head"><div><h3>News</h3><p>Write updates with images, headings and styles.</p></div><button class="admin-action" id="new-post"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> NEW POST</button></div><div class="admin-card admin-table-wrap"><table class="admin-table"><thead><tr><th>TITLE</th><th>DATE</th><th>CATEGORY</th><th>ACTIONS</th></tr></thead><tbody>${posts.map(p=>`<tr><td><b>${escapeHtml(p.title)}</b>${p.status==='draft'?' · Draft':''}</td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.tag)}</td><td><button data-edit-post="${p.id}">Edit</button> <button data-delete-post="${p.id}">Remove</button></td></tr>`).join('')}</tbody></table></div><div id="old-posts"></div><div id="post-form-wrap"></div>`}
 else if(panel==='appearance'){host.innerHTML=`<div class="admin-section-head"><div><h3>Appearance & store copy</h3><p>Edit the homepage headline and introduction. Changes are saved in your own version until you publish.</p></div></div><div class="appearance-grid"><div class="admin-card appearance-card"><div class="eyebrow">BRAND VOICE</div><label>Hero headline<input id="setting-headline" type="text" value="${escapeHtml(settings.headline)}" /></label><label style="display:block;margin-top:12px">Short introduction<input id="setting-copy" type="text" value="${escapeHtml(settings.heroCopy)}" /></label><button class="admin-action" id="save-appearance">SAVE APPEARANCE</button></div><div class="admin-card appearance-card"><div class="eyebrow">LIVE PREVIEW</div><div class="appearance-preview"><div>PUZZLE ENTERTAINMENT<br/><br/><b id="preview-headline">${escapeHtml(settings.headline)}</b><br/><br/><span id="preview-copy">${escapeHtml(settings.heroCopy)}</span></div></div></div></div>`;$('#setting-headline').oninput=e=>$('#preview-headline').textContent=e.target.value;$('#setting-copy').oninput=e=>$('#preview-copy').textContent=e.target.value;$('#save-appearance').onclick=()=>{settings.headline=$('#setting-headline').value.trim();settings.heroCopy=$('#setting-copy').value.trim();save('settings',settings);applySettings();saveSite('settings',{headline:settings.headline,heroCopy:settings.heroCopy}).then(()=>showToast('Saved in your own version. Publish when you are ready.'),()=>showToast('Could not save. Try again.'))}}
-host.querySelectorAll('[data-panel-jump]').forEach(el=>el.onclick=()=>switchPanel(el.dataset.panelJump));if(panel==='website')host.innerHTML=`<div class="admin-section-head"><div><h3>Pages</h3><p>Pick a page and a language, click any text or image and change it. You can switch language while you edit. Save keeps both in your own version. Nobody else sees it until you press Publish. Shortcut on the site itself: hold Option, then click what you want to change, or drag the menu, the cards, the facts and the footer links to a new place.</p></div></div><div class="page-list">${[['index.html','Home'],['beats.html','Beats'],['news.html','News'],['about.html','About'],['book.html','Book'],['collab.html','Collab']].map(([u,n])=>`<div class="admin-card"><h3>${n}</h3><div><a href="${u}?edit&amp;lang=sv" aria-label="Edit ${n} in Swedish">Svenska</a><a href="${u}?edit&amp;lang=en" aria-label="Edit ${n} in English">English</a></div></div>`).join('')}</div>`;if(panel==='website')renderWords(host);if(panel==='bookings')renderBookingsPanel(host);if(panel==='chat')renderChat(host);if(panel==='orders')renderRequests(host);if(panel==='covers')renderCoverPanel(host);if(panel==='beats')renderBeatPanel(host);else window.stopClip?.();if(panel==='news')wirePostAdmin()}
+host.querySelectorAll('[data-panel-jump]').forEach(el=>el.onclick=()=>switchPanel(el.dataset.panelJump));if(panel==='website')host.innerHTML=`<div class="admin-section-head"><div><h3>Pages</h3><p>Pick a page and a language, click any text or image and change it. You can switch language while you edit. Save keeps both in your own version. Nobody else sees it until you press Publish. Shortcut on the site itself: hold Option, then click what you want to change, or drag the menu, the cards, the facts and the footer links to a new place.</p></div></div><div class="page-list">${[['index.html','Home'],['beats.html','Beats'],['artists.html','Artists'],['news.html','News'],['about.html','About'],['book.html','Book'],['collab.html','Collab']].map(([u,n])=>`<div class="admin-card"><h3>${n}</h3><div><a href="${u}?edit&amp;lang=sv" aria-label="Edit ${n} in Swedish">Svenska</a><a href="${u}?edit&amp;lang=en" aria-label="Edit ${n} in English">English</a></div></div>`).join('')}</div>`;if(panel==='website')renderWords(host);if(panel==='bookings')renderBookingsPanel(host);if(panel==='chat')renderChat(host);if(panel==='orders')renderRequests(host);if(panel==='covers')renderCoverPanel(host);if(panel==='beats')renderBeatPanel(host);else window.stopClip?.();if(panel==='news')wirePostAdmin()}
 function renderRevenueChart(){const now=new Date(),months=Array.from({length:6},(_,i)=>new Date(now.getFullYear(),now.getMonth()-5+i,1)),values=months.map(d=>orders.filter(o=>{const x=new Date(o.date);return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&o.status==='Paid'}).reduce((sum,o)=>sum+o.total,0)),max=Math.max(...values,1);return values.map((value,i)=>`<div class="chart-col"><div class="chart-bar" style="--v:${Math.max(3,Math.round(value/max*100))}%" title="${fmt(value)}"></div><span>${months[i].toLocaleDateString('en-GB',{month:'short'}).toUpperCase()}</span></div>`).join('')}
 function orderRow(o){return `<div class="order-item"><div class="order-avatar">${o.email.slice(0,1).toUpperCase()}</div><div class="order-item-main"><b>${o.email}</b><small>${o.id} · ${new Date(o.date).toLocaleDateString('en-GB')}</small></div><span class="order-pill">${o.status}</span><strong>${fmt(o.total)}</strong></div>`}
 function escapeHtml(text){return String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -348,7 +373,9 @@ const firstOrder=Object.fromEntries(Object.entries(SORTS).filter(([,q])=>$(q)).m
 function orderGroups(all){
  for(const [name,q] of Object.entries(SORTS)){
   const group=$(q),order=all?.[name];if(!group||!Array.isArray(order))continue;
-  const now=sortKids(group),place=el=>{const i=order.indexOf(el.dataset.sort);return i<0?99:i},next=[...now].sort((a,b)=>place(a)-place(b));
+  const now=sortKids(group),place=el=>order.indexOf(el.dataset.sort),next=now.filter(el=>place(el)>=0).sort((a,b)=>place(a)-place(b));
+  /* Something new, that was not there when the order was saved, goes right after the one it follows in the page. */
+  for(const id of firstOrder[name]){const el=now.find(x=>x.dataset.sort===id);if(!el||next.includes(el))continue;const before=firstOrder[name][firstOrder[name].indexOf(id)-1];next.splice(next.findIndex(x=>x.dataset.sort===before)+1,0,el)}
   if(next.some((el,i)=>el!==now[i]))group.append(...next)
  }
 }
@@ -358,7 +385,7 @@ const menuOpen=()=>$('.main-nav').classList.contains('open');
 function openMenu(on){$('.main-nav').classList.toggle('open',on);const b=$('.mobile-menu');b.setAttribute('aria-expanded',String(on));b.setAttribute('aria-label',tr(on?'Close menu':'Open menu'));$$('main,.site-footer').forEach(x=>x.inert=on)}
 function bindEvents(){document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){openPlayer(play.dataset.play)}const buy=e.target.closest('[data-buy]');if(buy)pressBuy(buy,e);const remove=e.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);save('cart',cart);renderCart()}});$('.search-toggle').onclick=focusSearch;$('.cart-trigger').onclick=$('#cart-float').onclick=()=>$('#cart-drawer').classList.add('open');new IntersectionObserver(([e])=>$('#cart-float').classList.toggle('is-on',!e.isIntersecting)).observe($('.topbar'));$('.close-drawer').onclick=()=>$('#cart-drawer').classList.remove('open');$('#cart-drawer').onclick=e=>{if(e.target.id==='cart-drawer')e.currentTarget.classList.remove('open')};$('.modal-close').onclick=()=>$('#checkout-modal').classList.remove('open');$('#checkout-start').onclick=openCheckout;$('#checkout-form').onsubmit=sendRequest;$('#checkout-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#checkout-text').value);showToast(tr('Copied.'))}catch{$('#checkout-text').select()}};bindPlayer();if($('#beat-search'))$('#beat-search').oninput=applyBeatFilters;if($('#sort-beats'))$('#sort-beats').onchange=e=>{const v=e.target.value;v.startsWith('genre:')?pickGenre(v.slice(6)):applyBeatFilters()};if($('#genre-filters'))$('#genre-filters').onclick=e=>{const b=e.target.closest('[data-genre]');if(b)pickGenre(b.dataset.genre)};$$('[data-panel]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.panel));$('.mobile-menu').onclick=()=>openMenu(!menuOpen());addEventListener('pagehide',()=>openMenu(false));if($('#newsletter-form'))$('#newsletter-form').onsubmit=e=>{e.preventDefault();showToast(tr('Email signup is a demo. Connect an email service before launch.'));e.target.reset()};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();focusSearch()}if(e.key==='Escape'){$$('.drawer-overlay,.modal-overlay').forEach(x=>x.classList.remove('open'));if(menuOpen()){openMenu(false);$('.mobile-menu').focus()}}})}
 /* Redraw script-made content in the new language; the music and forms are left alone. */
-document.addEventListener('langchange',()=>{fillCurrencyMenus();renderBeats();renderJournal();renderCart();applySettings();setPlaying(isToggleOn());if(nowPlaying)showTrack(nowPlaying);openMenu(menuOpen())});
+document.addEventListener('langchange',()=>{fillCurrencyMenus();renderBeats();renderArtists();renderJournal();renderCart();applySettings();setPlaying(isToggleOn());if(nowPlaying)showTrack(nowPlaying);openMenu(menuOpen())});
 /* A strip at the top for the people who run the site: whose version is on the screen, and the button that makes it public. */
 function drawVersion(){
  $('.version-bar')?.remove();if(!mineReady||document.body.classList.contains('is-editing')||new URLSearchParams(location.search).has('edit'))return;
@@ -374,7 +401,7 @@ function drawVersion(){
 /* The mail starts with a subject and a few questions, in the visitor's language. */
 document.addEventListener('click',e=>{const a=e.target.closest('[data-collab-mail]');if(a&&!document.body.classList.contains('is-editing'))a.href=a.href.split('?')[0]+'?subject='+encodeURIComponent(tr('Collaboration with Puzzle Entertainment'))+'&body='+encodeURIComponent(tr('Who I am:')+'\n\n'+tr('What I do:')+'\n\n'+tr('What I would like to make:')+'\n\n'+tr('Link:')+' ')},true);
 /* Draws everything from what is in memory right now. */
-function drawAll(){if(siteData.settings)settings={...settings,...siteData.settings};setWords(siteData.words);orderGroups(siteData.order);renderBeats();renderJournal();renderCart();applySettings();fillCurrencyMenus();document.documentElement.classList.remove('is-waiting')}
+function drawAll(){if(siteData.settings)settings={...settings,...siteData.settings};setWords(siteData.words);orderGroups(siteData.order);renderBeats();renderArtists();renderJournal();renderCart();applySettings();fillCurrencyMenus();document.documentElement.classList.remove('is-waiting')}
 /* What this browser saw last time is shown at once. The newest comes right after, and the page is only drawn again if something is different. */
 function useKept(){
  if(EDITING||PAGE==='studio'||PAGE==='admin'||load('site-for','')!==siteFor())return false;
@@ -386,7 +413,7 @@ async function init(){
  migrateLegacyCopy();steadyLayout();
  const state=()=>JSON.stringify([beats,posts,siteData,money]),kept=useKept(),before=kept&&state();if(kept){drawAll();bindEvents()}
  await Promise.all([loadBeats(),loadSite(),loadPosts(),loadCurrency()]);
- if(!kept){drawAll();bindEvents()}else if(state()!==before){drawAll();if(nowPlaying)showTrack(nowPlaying)}
+ if(!kept){drawAll();bindEvents()}else if(state()!==before){drawAll();if(nowPlaying)showTrack(nowPlaying)}else if(mineReady)renderArtists()
  drawVersion();const note=sessionStorage.getItem('ryanbeats-note');if(note){sessionStorage.removeItem('ryanbeats-note');showToast(tr(note))}document.fonts.ready.then(steadyLayout);const params=new URLSearchParams(location.search);if($('#admin-view'))startStudio(params.get('panel')||'overview');if(params.get('focus')==='search')setTimeout(()=>$('#beat-search')?.focus(),50)
 }
 /* Hover effects rest while the page moves, and the ticker stops when nobody sees it. */

@@ -35,7 +35,7 @@ function renderBeatPanel(host){
   try{
    if(act==='toggle'){const n=await updateBeat(id,{status:b.status==='live'?'draft':'live'});beats=beats.map(x=>x.id===id?n:x);showToast(n.status==='live'?'Live in the store.':'Hidden from the store.')}
    else if(act==='remove'){await removeBeat(id);beats=beats.filter(x=>x.id!==id);if(nowPlaying?.id===id)$('#player-close').click();dropMedia(b.audioUrl);showToast('Beat removed.')}
-   else{const next=[...beats],i=next.indexOf(b),j=act==='up'?i-1:i+1;[next[i],next[j]]=[next[j],next[i]];for(const [n,x] of next.entries())if(x.position!==n)next[n]=await updateBeat(x.id,{position:n});beats=next}
+   else{const next=[...beats],i=next.indexOf(b),j=act==='up'?i-1:i+1;[next[i],next[j]]=[next[j],next[i]];await asOne('Moved {name}',{name:b.title},async()=>{for(const [n,x] of next.entries())if(x.position!==n)next[n]=await updateBeat(x.id,{position:n})});beats=next}
   }catch(err){console.error(err);showToast('Could not save. Try again.');await loadAllBeats().catch(()=>{})}
   if(activePanel==='beats'){renderBeatPanel(host);if(act==='up'||act==='down'){const row=$(`.beat-actions[data-id="${id}"]`);(row.querySelector(`[data-do="${act}"]:not(:disabled)`)||row.querySelector('[data-do="edit"]')).focus()}}
  }

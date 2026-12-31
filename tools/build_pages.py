@@ -3,7 +3,7 @@
 
 Edit the shared header/footer in src/top.html and src/bottom.html, and each page's
 content in src/pages/. Then run:  python3 tools/build_pages.py
-It writes index.html, beats.html, news.html, about.html, book.html, collab.html, beat.html and studio.html,
+It writes index.html, beats.html, artists.html, news.html, about.html, book.html, collab.html, beat.html and studio.html,
 and sitemap.xml with every live beat. Run it again after adding beats to refresh the sitemap.
 """
 from pathlib import Path
@@ -18,6 +18,8 @@ PAGES = {
                 'Listen to every beat for free and choose a license for your release.'),
     'beat':    ('beat.html',    None,      'Beat | Puzzle Entertainment',
                 'Listen to this beat and choose a license for your release.'),
+    'artists': ('artists.html', 'artists', 'Artists | Puzzle Entertainment',
+                'Artists who make their music at Puzzle Entertainment in Kungälv. Listen to their songs.'),
     'news':    ('news.html',    'news',    'News | Puzzle Entertainment',
                 'New beats, sessions and updates from the studio.'),
     'about':   ('about.html',   'about',   'About | Puzzle Entertainment',
@@ -49,7 +51,7 @@ for key, (out, active, title, desc) in PAGES.items():
              'logo': BASE + 'assets/brand/puzzle-icon.png', 'member': [{'@type': 'Person', 'name': 'Ryan', 'alternateName': 'Ryan Made The Beat', 'jobTitle': 'Producer and developer'}, {'@type': 'Person', 'name': 'Kenny Hamlin', 'jobTitle': 'Producer and drummer'}],
              'address': {'@type': 'PostalAddress', 'addressLocality': 'Kungälv', 'addressCountry': 'SE'}}]}, ensure_ascii=False) + '</script>\n'
     h = h.replace('  <script src="lang.js', extra + '  <script src="lang.js')
-    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=7"></script>\n  <script src="beatadmin.js?v=8"></script>\n  <script src="beatbatch.js?v=3"></script>\n  <script src="words.js?v=4"></script>\n  <script src="chat.js?v=1"></script>\n  <script src="studio.js?v=8"></script>\n  ', 'book': '<script src="book.js?v=7"></script>\n  <script src="edit.js?v=13"></script>\n  '}.get(key, '<script src="edit.js?v=13"></script>\n  '))
+    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=7"></script>\n  <script src="beatadmin.js?v=9"></script>\n  <script src="beatbatch.js?v=3"></script>\n  <script src="words.js?v=4"></script>\n  <script src="chat.js?v=1"></script>\n  <script src="covermaker.js?v=1"></script>\n  <script src="studio.js?v=9"></script>\n  ', 'book': '<script src="book.js?v=7"></script>\n  <script src="edit.js?v=15"></script>\n  '}.get(key, '<script src="edit.js?v=15"></script>\n  '))
     html = f'{h}<body data-page="{key}">\n{t}  <main>\n{page}  </main>\n{foot}'
     (ROOT / out).write_text(html, encoding='utf-8')
     print('wrote', out)
@@ -67,7 +69,9 @@ try:
     url, key = re.search(r"url:'([^']+)',key:'([^']+)'", cloud).groups()
     ask = urllib.request.Request(url + '/rest/v1/beats?select=id&status=eq.live&order=position', headers={'apikey': key})
     beats = [b['id'] for b in json.load(urllib.request.urlopen(ask, timeout=8))]
-    paths = ['', 'beats.html', 'news.html', 'about.html', 'book.html', 'collab.html'] + ['beat.html?b=' + urllib.parse.quote(i) for i in beats]
+    ask = urllib.request.Request(url + '/rest/v1/site_content?select=data&page=eq.artist-list', headers={'apikey': key})
+    artists = [a['id'] for row in json.load(urllib.request.urlopen(ask, timeout=8)) for a in row['data'].get('list', [])]
+    paths = ['', 'beats.html'] + (['artists.html'] if artists else []) + ['artists.html?a=' + urllib.parse.quote(i) for i in artists] + ['news.html', 'about.html', 'book.html', 'collab.html'] + ['beat.html?b=' + urllib.parse.quote(i) for i in beats]
     (ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + ''.join(map(entry, paths)) + '</urlset>\n', encoding='utf-8')
     print('wrote sitemap.xml with', len(beats), 'beats')
 except OSError as e:

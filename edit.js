@@ -1,18 +1,18 @@
 /* Edit the site in place: open any page with ?edit (Studio > Website). Text keeps the page's own typography. */
 (()=>{
 const page=document.body.dataset.page,editing=new URLSearchParams(location.search).has('edit');
-const SKIP='.hero-disc,form,.featured-grid,.beat-grid,.journal-grid,.calendar,.library-controls,.library-bottom,.ticker,.book-sent,.listen-pill,.edit-bar';
+const SKIP='.hero-disc,form,.featured-grid,.beat-grid,.journal-grid,.calendar,.library-controls,.library-bottom,.ticker,#artist-grid,#artist-page,.book-sent,.listen-pill,.edit-bar';
 const hash=s=>{let h=5381;for(const c of s.replace(/\s+/g,' ').trim())h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 const english=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let t='';while(w.nextNode())t+=langSource.get(w.currentNode)??w.currentNode.nodeValue;return t};
-const nodes=new Map(),add=(el,base)=>{let k=base,n=2;while(nodes.has(k))k=base+'-'+n++;nodes.set(k,el);el.dataset.key=k};
+const firstSrc=new Map(),nodes=new Map(),add=(el,base)=>{let k=base,n=2;while(nodes.has(k))k=base+'-'+n++;nodes.set(k,el);el.dataset.key=k};
 document.querySelectorAll('main :is(h1,h2,h3,p,li,small,.eyebrow,.library-note,.about-stats b,.about-stats span,.manifesto>span,.newsletter-scribble),.site-footer p').forEach(el=>{if(!el.closest(SKIP)&&!el.querySelector('svg,img,button,input')&&el.textContent.trim())add(el,'t'+hash(english(el)))});
 document.querySelectorAll('main :is(a.button,a.text-link)').forEach(a=>{const t=[...a.childNodes].find(n=>n.nodeType===3&&n.data.trim());if(a.closest(SKIP)||!t)return;const s=document.createElement('span');s.className='edit-label';t.before(s);s.append(t);s.after(' ');add(s,'l'+hash(english(s)))});
-document.querySelectorAll('main img').forEach(el=>{if(!el.closest(SKIP))add(el,'i'+hash(el.getAttribute('src').split('?')[0]))});
+document.querySelectorAll('main img').forEach(el=>{if(!el.closest(SKIP)){firstSrc.set(el,el.getAttribute('src'));add(el,'i'+hash(el.getAttribute('src').split('?')[0]))}});
 const OK=new Set(['B','STRONG','I','EM','BR','SPAN','A','U']);
 function clean(html){const d=new DOMParser().parseFromString(String(html||''),'text/html');[...d.body.querySelectorAll('*')].forEach(el=>{if(['SCRIPT','STYLE','TEMPLATE','IFRAME'].includes(el.tagName)){el.remove();return}if(!OK.has(el.tagName)){el.replaceWith(...el.childNodes);return}const href=el.getAttribute('href'),cls=el.tagName==='SPAN'&&el.getAttribute('class');[...el.attributes].forEach(a=>el.removeAttribute(a.name));if(cls)el.className=cls;if(el.tagName==='A'&&/^(https?:|mailto:|tel:|[a-z0-9-]+\.html)/i.test(href||''))el.setAttribute('href',href)});return d.body.innerHTML}
 /* Edits made before the server was connected are offered as an unsaved start. */
 let draft=null,afterApply=null;
-const local=()=>editing&&!siteData[page]&&load('edits',{})[page],read=()=>draft||local()||siteData[page]||{items:{},blocks:[]};
+const local=()=>editing&&!siteData[page]&&load('edits',{})[page],read=()=>({items:{},blocks:[],...(draft||local()||siteData[page])});
 const blockEl=id=>[...document.querySelectorAll('.added-block')].find(b=>b.dataset.key===id);
 function place(b,anchor){const el=document.createElement(b.type==='image'?'figure':'div');el.className='added-block';el.dataset.key=b.id;el.dataset.type=b.type;el.dataset.layout=b.layout||'wide';
  if(b.type==='image'){const i=document.createElement('img');i.alt=b.alt||'';i.dataset.media=b.media;el.append(i);getPostMediaUrl(b.media).then(u=>{if(u)i.src=u})}else el.innerHTML=clean(b.html[LANG]??Object.values(b.html)[0]);
@@ -88,18 +88,19 @@ if(!editing&&page!=='studio'&&page!=='admin'){
  addEventListener('keyup',e=>{if(e.key==='Alt'&&wait)stop()});addEventListener('blur',stop);document.addEventListener('visibilitychange',stop);
  for(const type of ['mousedown','click'])addEventListener(type,e=>{
   if(!hint)return;e.preventDefault();e.stopImmediatePropagation();if(type!=='click')return;
-  const own=e.target.closest('[data-key]')||!e.target.closest('.topbar,.announcement,.ticker,.buy,form,.site-footer')&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.key)||null,card=!e.target.closest('.buy')&&e.target.closest('.track-card,.journal-card,.featured-grid,.beat-grid,.beat-page');
+  const own=e.target.closest('[data-key]')||!e.target.closest('.topbar,.announcement,.ticker,.buy,form,.site-footer')&&document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.dataset.key)||null,card=!e.target.closest('.buy')&&e.target.closest('.track-card,.journal-card,.featured-grid,.beat-grid,.beat-page,.artist-card,#artist-page');
+  if(card&&card.matches('.artist-card')){location.href=card.href;return}if(card&&card.matches('#artist-page')){stop();window.artistForm?.();return}
   if(card){location.href='studio.html?panel='+(card.matches('.journal-card')?'news':'beats');return}
   jump(here()+'?edit&lang='+LANG+keepBeat,{y:scrollY,key:own?.dataset.key,top:own?.getBoundingClientRect().top,spot:own?null:spotAt(e)})
  },true);
  const back=recall();if(back?.back){const go=()=>scrollTo({top:back.y,behavior:'instant'});go();addEventListener('load',go,{once:true});afterApply=()=>{afterApply=null;go()}}
 }else if(editing)peeked=recall();
 function startEditing(d,fromLocal){
- let current=null,dirty=fromLocal,pick=null;const items=structuredClone(d.items),before=new Map(),blockStart=new Map();let blocks=structuredClone(d.blocks||[]);document.body.classList.add('is-editing');
+ let current=null,dirty=fromLocal,pick=null,items=structuredClone(d.items);const before=new Map(),blockStart=new Map();let blocks=structuredClone(d.blocks||[]);document.body.classList.add('is-editing');
  const bar=document.createElement('div');bar.className='edit-bar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','Edit page');
- bar.innerHTML=`<div class="edit-lang" role="group" aria-label="Language to edit"><button data-l="sv">Svenska</button><button data-l="en">English</button></div><span id="edit-state">Click a text or image</span><button data-e="bold"><b>B</b></button><button data-e="italic"><i>I</i></button><button data-e="link">Link</button><button data-e="text">+ Text</button><button data-e="image">+ Image</button><button data-e="layout">Image size</button><button data-e="remove">Remove</button><button data-e="reset">Reset page</button><a href="studio.html?panel=website">Close</a><button data-e="save" class="is-main">Save</button><input type="file" accept="image/*" hidden/>`;
+ bar.innerHTML=`<div class="edit-lang" role="group" aria-label="Language to edit"><button data-l="sv">Svenska</button><button data-l="en">English</button></div><span id="edit-state">Click a text or image</span><button data-step="-1" aria-label="Undo" title="Undo (Cmd Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 5 4.5 9l4 4"/><path d="M4.5 9H14a5 5 0 0 1 0 10H8"/></svg></button><button data-step="1" aria-label="Redo" title="Redo (Shift Cmd Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 5 4 4-4 4"/><path d="M19.5 9H10a5 5 0 0 0 0 10h6"/></svg></button><button data-e="bold"><b>B</b></button><button data-e="italic"><i>I</i></button><button data-e="link">Link</button><button data-e="text">+ Text</button><button data-e="image">+ Image</button><button data-e="layout">Image size</button><button data-e="remove">Remove</button><button data-e="reset">Reset page</button><a href="studio.html?panel=website">Close</a><button data-e="save" class="is-main">Save</button><input type="file" accept="image/*" hidden/>`;
  document.body.append(bar);const file=bar.querySelector('input'),state=bar.querySelector('#edit-state');if(fromLocal)state.textContent='Older changes, not saved';
- const touch=()=>{dirty=true;state.textContent='Not saved'};
+ const touch=()=>{dirty=true;state.textContent='Not saved';clearTimeout(snapWait);snapWait=setTimeout(snap,450);arrows()};
  /* The buy block looks the same on every beat, so one change shows on all of them. */
  let licDirty=false;window.licenseDraft=structuredClone(siteData.licenses||{});
  document.addEventListener('input',e=>{const el=e.target.closest?.('[data-lic]');if(!el)return;const k=el.dataset.lic,v=el.textContent.replace(/\s+/g,' ').trim().slice(0,80);licenseDraft[k]={...licenseDraft[k],[LANG]:v};document.querySelectorAll(`[data-lic="${k}"]`).forEach(x=>{if(x!==el)x.textContent=v});licDirty=true;touch()});
@@ -122,6 +123,24 @@ function startEditing(d,fromLocal){
   grip.onkeydown=e=>{const step={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];if(!step)return;e.preventDefault();const kids=sortKids(el.parentElement),other=kids[kids.indexOf(el)+step];if(!other)return;moveBeside(el,other);sorted(el.parentElement)};
   grip.onpointerdown=e=>{if(e.button)return;e.preventDefault();e.stopPropagation();grip.focus({preventScroll:true});grip.setPointerCapture(e.pointerId);dragSort(el,e)}
  }
+ /* Undo and redo while you edit: texts in both languages, photos, removed things, words and order. */
+ const steps=[];let at=0,saved=null,snapWait;
+ const orderNow=()=>({...firstOrder,...siteData.order}),whole=()=>structuredClone({items,blocks,lic:window.licenseDraft,words:mergeWords(siteData.words,wordChanges),order:{...orderNow(),...newOrder}});
+ function arrows(){bar.querySelector('[data-step="-1"]').disabled=!at&&(!dirty||fromLocal&&steps.length===1&&!snapWait);bar.querySelector('[data-step="1"]').disabled=at>=steps.length-1}
+ function snap(){clearTimeout(snapWait);snapWait=0;collect();const s=whole();if(!alike(s,steps[at])){steps.splice(at+1);steps.push(s);if(steps.length>100)steps.shift();at=steps.length-1}arrows()}
+ function step(way){
+  snap();if(!steps[at+way])return;const was=steps[at];at+=way;const s=structuredClone(steps[at]);document.activeElement?.blur();select(null);
+  items=s.items;blocks=s.blocks;window.licenseDraft=s.lic;licDirty=!alike(s.lic,siteData.licenses||{});
+  wordChanges={};const own=siteData.words||{};for(const k of new Set([...Object.keys(own),...Object.keys(s.words)]))if(!alike(own[k],s.words[k]))wordChanges[k]={sv:s.words[k]?.sv??(Object.hasOwn(SV,k)?SV[k]:k),en:s.words[k]?.en??k};WORDS=mergeWords(own,wordChanges);
+  newOrder=alike(s.order,orderNow())?null:s.order;orderGroups(s.order);
+  document.querySelectorAll('[data-lic]').forEach(el=>{el.textContent=licenseText(el.dataset.lic)});
+  nodes.forEach((el,k)=>{el.classList.remove('edit-hidden');if(el.tagName!=='IMG')swapText(el,null,false,true);else if(was.items[k]?.media&&!items[k]?.media)el.src=firstSrc.get(el)});
+  draft={items,blocks};dirty=!saved||!alike(steps[at],saved);window.applyEdits();arrows();
+  const key=[...new Set([...Object.keys(was.items),...Object.keys(s.items)])].find(k=>!alike(was.items[k],s.items[k]))||[...was.blocks,...s.blocks].find(b=>!alike(was.blocks.find(x=>x.id===b.id),s.blocks.find(x=>x.id===b.id)))?.id,el=key&&(nodes.get(key)||blockEl(key));
+  if(el){const r=el.getBoundingClientRect();if(r.height&&(r.top<90||r.bottom>innerHeight-110))el.scrollIntoView({block:'center',behavior:calm()?'instant':'smooth'});select(el)}
+ }
+ addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(!(e.metaKey||e.ctrlKey)||e.altKey||!['z','y'].includes(k)||k==='y'&&e.metaKey)return;e.preventDefault();step(e.shiftKey||k==='y'?1:-1)},true);
+ document.addEventListener('beforeinput',e=>{if(/^history(Undo|Redo)$/.test(e.inputType)){e.preventDefault();step(e.inputType==='historyUndo'?-1:1)}},true);
  const text=el=>{el.contentEditable='true';el.spellcheck=false};
  /* You edit a copy. The page's own text waits untouched, so each language can be put back when you switch. */
  const begin=()=>{
@@ -159,9 +178,9 @@ function startEditing(d,fromLocal){
  async function saveAll(){
   const button=bar.querySelector('[data-e=save]');button.disabled=true;state.textContent='Saving…';
   collect();
-  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);if(licDirty){await saveSite('licenses',{...siteData.licenses,...licenseDraft});licDirty=false}if(Object.keys(wordChanges).length){await saveSite('words',mergeWords(siteData.words,wordChanges));wordChanges={}}if(newOrder){const order=newOrder;await saveSite('order',{...siteData.order,...order});if(newOrder===order)newOrder=null}draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast(tr('Saved in your own version.'))}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
+  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await asOne('Changed the page {name}',{name:{home:'Home',news:'News',about:'About',book:'Book',collab:'Collab',artists:'Artists'}[page]||'Beats',own:1},async()=>{await saveSite(page,data);if(licDirty){const gone=Object.keys(siteData.licenses||{}).filter(k=>!(k in licenseDraft)).map(k=>[k,undefined]);await saveSite('licenses',{...siteData.licenses,...licenseDraft,...Object.fromEntries(gone)});licDirty=false}if(Object.keys(wordChanges).length){await saveSite('words',mergeWords(siteData.words,wordChanges));wordChanges={}}if(newOrder){const order=newOrder;await saveSite('order',{...siteData.order,...order});if(newOrder===order)newOrder=null}});draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;snap();saved=steps[at];state.textContent='Saved';showToast(tr('Saved in your own version.'))}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
- begin();openWords();
+ begin();openWords();collect();steps.push(whole());if(!fromLocal)saved=steps[0];arrows();
  if(peeked){
   if(peeked.spot?.q?.startsWith('.topbar'))openMenu(true);
   const close=bar.querySelector('a');close.href=here()+'?lang='+LANG+keepBeat;close.addEventListener('click',()=>{close.href=here()+'?lang='+LANG+keepBeat;sessionStorage.setItem(PEEK,JSON.stringify({page,back:true,y:scrollY}))});
@@ -173,7 +192,7 @@ function startEditing(d,fromLocal){
  let tap=0;addEventListener('keydown',e=>{if(!e.repeat)tap=e.key==='Alt'&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey?performance.now():0},true);
  for(const type of ['pointerdown','blur'])addEventListener(type,()=>{tap=0},true);
  addEventListener('keyup',e=>{if(e.key!=='Alt'||!tap||performance.now()-tap>600)return;tap=0;e.preventDefault();jump(here()+'?lang='+LANG+keepBeat,{back:true,y:scrollY})},true);
- bar.onclick=async e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){setLang(l);return}const c=e.target.closest('[data-e]')?.dataset.e;if(!c)return;
+ bar.onclick=async e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){setLang(l);return}const way=e.target.closest('[data-step]')?.dataset.step;if(way){step(Number(way));return}const c=e.target.closest('[data-e]')?.dataset.e;if(!c)return;
   if(c==='save')saveAll();
   else if(c==='reset'){if(!confirm('Remove your own unpublished changes on this page? The public site stays as it is.'))return;try{await dropMine(page);const all=load('edits',{});delete all[page];save('edits',all);dirty=false;location.reload()}catch{showToast('Could not reset the page. Try again.')}}
   else if(!needs())return;
