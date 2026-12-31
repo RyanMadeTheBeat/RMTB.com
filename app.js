@@ -12,7 +12,7 @@ let beats=[],posts=[],orders=load('orders',[]),cart=load('cart',[]),settings=loa
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 function migrateLegacyCopy(){
  const oldCopy='Instrumentaler för artister. Lyssna på previews, jämför licenser och hitta rätt grund för din nästa låt.';
- if([oldCopy,'I’m Ryan. I make trap, hip-hop and pop beats with room left for your voice. Press play, pick one, make it yours.','I’m Ryan. I produce beats and full songs for artists ready to show who they really are.'].includes(settings.heroCopy))settings.heroCopy='For artists ready to show who they really are.';
+ if([oldCopy,'I’m Ryan. I make trap, hip-hop and pop beats with room left for your voice. Press play, pick one, make it yours.','I’m Ryan. I produce beats and full songs for artists ready to show who they really are.','Beats, studio time and full production for artists ready to show who they really are.'].includes(settings.heroCopy))settings.heroCopy='For artists ready to show who they really are.';
  if(['RYAN MADE THE BEAT.','Music producer. Guitarist. Beatmaker.','Music producer, Guitarist, Songwriter.'].includes(settings.headline))settings.headline='Beats, studio and production.';
  const taxMap={'Ej momsregistrerad':'Not VAT registered','Momsregistrerad':'VAT registered','Osäker – kontrollera':'Unsure — check'};
  if(taxMap[settings.taxMode])settings.taxMode=taxMap[settings.taxMode];
@@ -21,7 +21,8 @@ function migrateLegacyCopy(){
 }
 function showToast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800)}
 const PAGE=document.body.dataset.page||'home',PAGE_URLS={home:'index.html',library:'beats.html',news:'news.html',about:'about.html',book:'book.html',collab:'collab.html',admin:'studio.html'};
-function focusSearch(){if(PAGE==='library'){$('#beat-search')?.focus()}else{location.href='beats.html?focus=search'}}
+const EDITING=new URLSearchParams(location.search).has('edit');
+function focusSearch(){if(PAGE==='library'){$('#beat-search')?.focus()}else goTo('beats.html?focus=search')}
 /* A beat without its own cover gets a stamp with its name. Shape and colour are dealt out in the order the beats were added, in the classic colours of ink pads. Six shapes and seven inks make 42 different ones in a row. */
 const ownCover=b=>/^[\w:/.-]+$/.test(b.cover||'')&&b.cover.startsWith(MEDIA_BASE);
 let stampOf=new Map(),stampList=null;
@@ -67,7 +68,7 @@ function renderBeatPage(){
  const id=new URLSearchParams(location.search).get('b'),b=beats.find(x=>x.id===id),more=$('#beat-more'),others=beats.filter(x=>x!==b);
  const back=`<a class="beat-back" href="beats.html">← ${tr('All beats')}</a>`;
  if(!b)host.innerHTML=`<div class="beat-gone">${back}<h1>${tr('This beat is not in the store.')}</h1></div>`;
- else host.innerHTML=`<div class="beat-cover cover" style="--ink-colour:${stampInk(stampNumber(b))}"><div ${coverAttrs(b)}>${coverInside(b)}</div><div class="cover-wave" aria-hidden="true"></div>${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}">${ICON_PLAY}</button>`:''}</div><div class="beat-info">${back}<h1>${escapeHtml(b.title)}</h1><p class="beat-facts">${[escapeHtml(tr(b.genre)),beatFacts(b),b.mood&&escapeHtml(b.mood)].filter(Boolean).join(' · ')}</p>${buyMarkup(b)}<button type="button" class="plain-button beat-share">${tr('Share this beat')}</button></div>`;
+ else host.innerHTML=`<div class="beat-cover cover" style="--ink-colour:${stampInk(stampNumber(b))}"><div ${coverAttrs(b)}>${coverInside(b)}</div><div class="cover-wave" aria-hidden="true"></div>${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${escapeHtml(tr('Play preview of {title}',{title:b.title}))}">${ICON_PLAY}</button>`:''}</div><div class="beat-info">${back}<h1>${escapeHtml(b.title)}</h1><p class="beat-facts">${[escapeHtml(tr(b.genre)),beatFacts(b),b.mood&&escapeHtml(b.mood)].filter(Boolean).join(' · ')}</p><p class="beat-maker"><a href="beats.html?by=${makerOf(b)}">${MAKERS[makerOf(b)].name}</a></p>${buyMarkup(b)}<button type="button" class="plain-button beat-share">${tr('Share this beat')}</button></div>`;
  more.hidden=!others.length;more.querySelector('h2').textContent=tr('More beats');
  const at=Math.max(0,beats.indexOf(b));more.querySelector('.featured-grid').innerHTML=[...others.slice(at),...others.slice(0,at)].slice(0,4).map(cardMarkup).join('');
  const share=$('.beat-share');if(share)share.onclick=async()=>{const url=new URL(beatLink(b),location.href).href;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:b.title,url})}catch{}return}try{await navigator.clipboard.writeText(url);showToast(tr('Link copied.'))}catch{showToast(url)}};
@@ -88,12 +89,24 @@ function beatHead(b){
 /* One beat is one row in the playlist: play, stamp, name, sound wave, price. */
 function cardMarkup(b){
  const name=escapeHtml(b.title),label=escapeHtml(tr('Play preview of {title}',{title:b.title}));
- return `<article class="track-card" data-track="${b.id}" style="--ink-colour:${stampInk(stampNumber(b))}">${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${label}">${ICON_PLAY}</button>`:'<span class="no-play"></span>'}<div class="cover"${b.audioUrl?` data-play="${b.id}"`:''}><div ${coverAttrs(b)}>${coverInside(b,true)}</div></div><div class="track-name"><h3><a href="${beatLink(b)}">${name}</a></h3><p>${escapeHtml(tr(b.genre))} · ${beatFacts(b)}${b.label?`<span class="track-tag">${escapeHtml(tr(b.label))}</span>`:''}</p></div><div class="cover-wave" aria-hidden="true"></div>${buyMarkup(b)}</article>`
+ return `<article class="track-card" data-track="${b.id}" style="--ink-colour:${stampInk(stampNumber(b))}">${b.audioUrl?`<button class="cover-play" data-play="${b.id}" aria-label="${label}">${ICON_PLAY}</button>`:'<span class="no-play"></span>'}<div class="cover"${b.audioUrl?` data-play="${b.id}"`:''}><div ${coverAttrs(b)}>${coverInside(b,true)}</div></div><div class="track-name"><h3><a href="${beatLink(b)}">${name}</a></h3><p>${escapeHtml(tr(b.genre))} · ${beatFacts(b)}${twoMakers()&&!ROOM?` · ${MAKERS[makerOf(b)].name}`:''}${b.label?`<span class="track-tag">${escapeHtml(tr(b.label))}</span>`:''}</p></div><div class="cover-wave" aria-hidden="true"></div>${buyMarkup(b)}</article>`
 }
-function renderBeats(){renderBeatPage();const featured=beats.filter(b=>b.featured).slice(0,4);if($('#featured-grid'))$('#featured-grid').innerHTML=featured.map(cardMarkup).join('');const genres=['All',...new Set(beats.map(b=>b.genre))],picked=$('.filter-pill.active')?.dataset.genre||'All';if($('#genre-filters'))$('#genre-filters').innerHTML=genres.map(g=>`<button class="filter-pill ${g===picked?'active':''}" data-genre="${escapeHtml(g)}">${escapeHtml(tr(g))}</button>`).join('');if($('#sort-genres')){const menu=$('#sort-beats'),was=menu.value;$('#sort-genres').innerHTML=genres.map(g=>`<option value="genre:${escapeHtml(g)}">${escapeHtml(tr(g==='All'?'All genres':g))}</option>`).join('');menu.value=was;if(!menu.value)menu.value='featured'}if($('#beat-total-count'))$('#beat-total-count').textContent=beats.length;$$('[data-beat-count]').forEach(x=>x.textContent=beats.length);applyBeatFilters();const pill=$('#listen-pill'),first=beats.find(b=>b.featured&&b.audioUrl)||beats.find(b=>b.audioUrl);if(pill&&first){pill.dataset.play=first.id;pill.setAttribute('aria-label',tr('Listen to {title}',{title:first.title}));pill.hidden=false}}
+/* Each producer has a room: a library of their own, with their picture and an address to share (beats.html?by=kenny). */
+const MAKERS={ryan:{name:'Ryan',role:'Producer & Developer',photo:'assets/artist/ryan.webp?v=3',alt:'Ryan in a grey sweater against a light wall'},kenny:{name:'Kenny',role:'Producer & Drummer',photo:'assets/artist/kenny.webp?v=4',alt:'Kenny Hamlin in headphones at a studio microphone'}};
+const makerOf=b=>MAKERS[b.producer]?b.producer:'ryan',ROOM=PAGE==='library'&&!EDITING&&Object.hasOwn(MAKERS,new URLSearchParams(location.search).get('by')||'')?new URLSearchParams(location.search).get('by'):'';
+const inRoom=()=>ROOM?beats.filter(b=>makerOf(b)===ROOM):beats,twoMakers=()=>new Set(beats.map(makerOf)).size>1;
+const beatCount=n=>n===1?tr('1 beat'):tr('{n} beats',{n});
+function renderRooms(){
+ for(const host of $$('[data-rooms]')){host.hidden=!!ROOM;host.innerHTML=Object.entries(MAKERS).map(([id,m])=>`<a class="room-door" href="beats.html?by=${id}"><img src="${m.photo}" width="800" height="800" alt="" loading="lazy" decoding="async"/><span><b>${m.name}</b><small>${beatCount(beats.filter(b=>makerOf(b)===id).length)}</small></span></a>`).join('')}
+ const head=$('#room-head');if(!head||!ROOM)return;const m=MAKERS[ROOM];
+ head.hidden=false;$('.page-intro').hidden=true;document.title=m.name+' | Puzzle Entertainment';
+ head.innerHTML=`<img src="${m.photo}" width="800" height="800" alt="${escapeHtml(tr(m.alt))}"/><div><a class="beat-back" href="beats.html">← ${tr('All beats')}</a><h1>${m.name}</h1><p>${escapeHtml(tr(m.role))}</p><p>${beatCount(inRoom().length)}</p></div>`;
+ $('.library-controls').hidden=!inRoom().length
+}
+function renderBeats(){renderRooms();renderBeatPage();const featured=beats.filter(b=>b.featured).slice(0,4);if($('#featured-grid'))$('#featured-grid').innerHTML=featured.map(cardMarkup).join('');const genres=['All',...new Set(inRoom().map(b=>b.genre))],picked=$('.filter-pill.active')?.dataset.genre||'All';if($('#genre-filters'))$('#genre-filters').innerHTML=genres.map(g=>`<button class="filter-pill ${g===picked?'active':''}" data-genre="${escapeHtml(g)}">${escapeHtml(tr(g))}</button>`).join('');if($('#sort-genres')){const menu=$('#sort-beats'),was=menu.value;$('#sort-genres').innerHTML=genres.map(g=>`<option value="genre:${escapeHtml(g)}">${escapeHtml(tr(g==='All'?'All genres':g))}</option>`).join('');menu.value=was;if(!menu.value)menu.value='featured'}if($('#beat-total-count'))$('#beat-total-count').textContent=inRoom().length;$$('[data-beat-count]').forEach(x=>x.textContent=beats.length);applyBeatFilters();const pill=$('#listen-pill'),first=beats.find(b=>b.featured&&b.audioUrl)||beats.find(b=>b.audioUrl);if(pill&&first){pill.dataset.play=first.id;pill.setAttribute('aria-label',tr('Listen to {title}',{title:first.title}));pill.hidden=false}}
 /* The menu can sort, or pick a genre. A genre picked there and the round buttons always say the same thing. */
 function pickGenre(g){$$('.filter-pill').forEach(b=>b.classList.toggle('active',b.dataset.genre===g));const menu=$('#sort-beats');if(menu.value.startsWith('genre:'))menu.value=g==='All'?'featured':'genre:'+g;applyBeatFilters()}
-function applyBeatFilters(){if(!$('#beat-grid')){setPlaying(isToggleOn());return}const query=($('#beat-search')?.value||'').trim().toLowerCase(),genre=$('.filter-pill.active')?.dataset.genre||'All',sort=$('#sort-beats')?.value||'featured';let filtered=beats.filter(b=>(genre==='All'||b.genre===genre)&&`${b.title} ${b.genre} ${b.mood} ${b.key}`.toLowerCase().includes(query));if(sort==='newest')filtered=[...filtered].sort((a,b)=>String(b.created).localeCompare(String(a.created)));if(sort==='price-low')filtered=[...filtered].sort((a,b)=>a.price-b.price);$('#beat-grid').innerHTML=filtered.length?filtered.map(cardMarkup).join(''):`<div class="empty-state">${tr('No beats match your search yet.')}</div>`;$('#beat-visible-count').textContent=filtered.length;setPlaying(isToggleOn())}
+function applyBeatFilters(){if(!$('#beat-grid')){setPlaying(isToggleOn());return}const query=($('#beat-search')?.value||'').trim().toLowerCase(),genre=$('.filter-pill.active')?.dataset.genre||'All',sort=$('#sort-beats')?.value||'featured';let filtered=inRoom().filter(b=>(genre==='All'||b.genre===genre)&&`${b.title} ${b.genre} ${b.mood} ${b.key} ${MAKERS[makerOf(b)].name}`.toLowerCase().includes(query));if(sort==='newest')filtered=[...filtered].sort((a,b)=>String(b.created).localeCompare(String(a.created)));if(sort==='price-low')filtered=[...filtered].sort((a,b)=>a.price-b.price);$('#beat-grid').innerHTML=filtered.length?filtered.map(cardMarkup).join(''):`<div class="empty-state">${tr(ROOM&&!inRoom().length?'Nothing here yet. New beats show up in this room.':'No beats match your search yet.')}</div>`;$('#beat-visible-count').textContent=filtered.length;setPlaying(isToggleOn())}
 const POST_TAGS=new Set(['P','DIV','BR','B','STRONG','I','EM','H2','H3','UL','OL','LI','BLOCKQUOTE','A','HR','IMG']);
 function cleanHtml(html){
  const doc=new DOMParser().parseFromString(String(html||''),'text/html');
@@ -144,7 +157,7 @@ function score(name,text){
 const twoDigits=n=>String(n).padStart(2,'0');
 function renderBoard(count=cart.length){
  if(!$('#scoreboard'))return;score('beats',twoDigits(beats.length));score('cart',twoDigits(count));
- score('clock',fmtTime(Math.ceil(nowPlaying?trackLength()-player.currentTime:30)))
+ score('clock',fmtTime(Math.ceil((nowPlaying?trackLength()-player.currentTime:30)-.1)))
 }
 function renderCart(){const count=cart.length;$('#cart-count').textContent=count;$('#cart-float b').textContent=count;renderBoard(count);$('#cart-float').classList.toggle('has-beats',count>0);$$('[data-buy]').forEach(x=>{const on=cart.some(c=>c.beatId===x.dataset.buy&&c.license===(x.dataset.kind==='0'?'Commercial':'Exclusive'));x.classList.toggle('in-cart',on);x.setAttribute('aria-pressed',String(on))});$('#drawer-count').textContent=`(${count})`;$('#cart-empty').style.display=count?'none':'grid';$('#cart-summary').style.display=count?'block':'none';$('#cart-items').innerHTML=cart.map((item,i)=>{const b=beats.find(x=>x.id===item.beatId)||item.beat;return `<div class="cart-row"><div ${coverAttrs(b,'cart-thumb')}>${coverInside(b,true)}</div><div class="cart-row-main"><b>${escapeHtml(b.title)}</b><small>${licenseInfo(item.license)}</small><div class="cart-row-bottom"><span>${fmt(item.price)}</span><button data-remove="${i}">${tr('Remove')}</button></div></div></div>`}).join('');const prices=cart.map(i=>i.price);$('#cart-subtotal').textContent=fmtTotal(prices);$('#cart-money').textContent=moneyNote(prices)}
 /* New currency or new rate: draw every price again. */
@@ -158,7 +171,6 @@ const licenseInfo=n=>[licenseName(n),n==='Commercial'||n==='Exclusive'?licenseTe
 const licensesFor=b=>[{name:'Commercial',price:b.price},{name:'Exclusive',price:b.price+(licenseData().extra??EXCLUSIVE_EXTRA)}];
 /* One rectangle, two halves: a press puts the beat straight in the cart. */
 const CART_ICON='<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 4H5l2.4 11.2h11.2L21 7.5H6"/></svg>';
-const EDITING=new URLSearchParams(location.search).has('edit');
 function buyMarkup(b){
  const text=(tag,k)=>`<${tag} ${EDITING?`data-lic="${k}" contenteditable="true" spellcheck="false" role="textbox" aria-label="${LICENSE_TEXT[k]}"`:''}>${escapeHtml(licenseText(k))}</${tag}>`;
  const half=(l,i)=>{const k=l.name.toLowerCase(),inside=`${text('b',k+'Name')}<span class="buy-price${fmt(l.price).length>12?' is-longer':fmt(l.price).length>9?' is-long':''}">${fmt(l.price)}</span>${text('small',k+'Short')}`;
@@ -180,8 +192,12 @@ function pressBuy(button,e){
 function bumpCart(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(const n of ['#cart-count','#cart-float b'])$(n)?.animate([{transform:'none'},{transform:`scale(1.2)`,offset:.3},{transform:'none'}],{duration:260,easing:'cubic-bezier(.3,0,.2,1)'})}
 const ICON_PLAY=`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>`,ICON_PAUSE=`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor" stroke="none"/></svg>`;
 /* ---- Player: one audio element, moves on to the next beat by itself ---- */
-const player=new Audio(),WAVE_BARS=72,wavePeaks=new Map();let nowPlaying=null,trackErrors=0;player.preload='auto';
-const queue=()=>beats.filter(b=>b.audioUrl);
+/* The music belongs to the window (HOST). While a beat is chosen, the next page opens in a frame that fills the window, so the sound never stops.
+   Each page draws its own player strip, but they all steer the same audio element. "live" is the page on the screen right now. */
+const HOST=(()=>{try{return window.top!==window&&window.top.puzzlePlayer?window.top:window}catch{return window}})(),FRAMED=HOST!==window;
+if(!FRAMED)window.puzzlePlayer={audio:new Audio(),peaks:new Map(),now:null,live:window};
+const shared=HOST.puzzlePlayer,player=shared.audio,WAVE_BARS=72,wavePeaks=shared.peaks,mediaKeys=HOST.navigator.mediaSession;let nowPlaying=null,trackErrors=0;player.preload='auto';
+const queue=()=>{const own=inRoom().filter(b=>b.audioUrl);return own.some(b=>b.id===nowPlaying?.id)?own:beats.filter(b=>b.audioUrl)};
 function setToggle(on){const t=$('#player-toggle');t.innerHTML=on?ICON_PAUSE:ICON_PLAY;t.dataset.on=on?'1':'0';t.setAttribute('aria-label',tr(on?'Pause':'Play'))}
 function isToggleOn(){return $('#player-toggle').dataset.on==='1'}
 function fmtTime(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -220,16 +236,23 @@ function startVolume(){
  knob.onkeydown=e=>{const to={ArrowUp:volume+.05,ArrowRight:volume+.05,ArrowDown:volume-.05,ArrowLeft:volume-.05,Home:0,End:1}[e.key];if(to!==undefined){e.preventDefault();e.stopPropagation();setVolume(to)}};
  $('#volume-mute').onclick=()=>setVolume(volume?0:loudBefore)
 }
+/* Shows the strip with this beat. Does not touch the sound. */
+function showPlayer(b){
+ const bar=$('#player-bar');showTrack(b);bar.classList.add('visible');bar.inert=false;
+ drawWave(wavePeaks.get(b.id));updateWave();loadWave(b);
+ const src=coverFile(b),art=$('#player-cover');art.style.backgroundImage=ownCover(b)?`url("${src}")`:'none';art.innerHTML=coverInside(b,true);if(mediaKeys)mediaKeys.metadata=new HOST.MediaMetadata({title:b.title,artist:'Puzzle Entertainment',artwork:[{src:new URL(src,location.href).href}]});
+ return bar
+}
 function openPlayer(id){
  const b=beats.find(x=>x.id===id);if(!b?.audioUrl)return;
  if(nowPlaying?.id===id){togglePreview();return}
- nowPlaying=b;player.src=b.audioUrl;showTrack(b);const bar=$('#player-bar');bar.classList.add('visible');bar.inert=false;
- drawWave(wavePeaks.get(id));updateWave();loadWave(b);
- const src=coverFile(b),art=$('#player-cover');art.style.backgroundImage=ownCover(b)?`url("${src}")`:'none';art.innerHTML=coverInside(b,true);if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:b.title,artist:'Puzzle Entertainment',artwork:[{src:new URL(src,location.href).href}]});
+ nowPlaying=shared.now=b;player.src=b.audioUrl;const bar=showPlayer(b);
+ /* A row that would end up half behind the player moves up just enough to be seen. */
+ const row=$$('.track-card').find(x=>x.dataset.track===id),hidden=row?row.getBoundingClientRect().bottom+12-(innerHeight-bar.offsetHeight):0;if(hidden>0&&hidden<row.offsetHeight+bar.offsetHeight+12)scrollBy({top:hidden,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
  playPreview()
 }
 function playPreview(){if(nowPlaying)player.play().catch(e=>{if(e.name==='NotAllowedError'){setPlaying(false);showToast(tr('Press play to start the preview.'))}})}
-function stopPreview(){player.pause();nowPlaying=null;setPlaying(false);renderBoard()}
+function stopPreview(){player.pause();nowPlaying=shared.now=null;setPlaying(false);renderBoard()}
 function togglePreview(){if(!nowPlaying)return;if(player.paused)playPreview();else player.pause()}
 function stepTrack(n){const q=queue(),at=q.findIndex(b=>b.id===nowPlaying?.id);if(!q.length)return;const next=q[(at+n+q.length)%q.length];if(next.id===nowPlaying?.id){player.currentTime=0;playPreview()}else openPlayer(next.id)}
 const trackLength=()=>isFinite(player.duration)&&player.duration>0?player.duration:30;
@@ -244,16 +267,47 @@ async function loadWave(b){
 }
 function updateWave(){renderBoard();if(isToggleOn())liveCovers();const dur=trackLength(),cur=nowPlaying?player.currentTime:0,at=WAVE_BARS*cur/dur;$$('.wave-bar').forEach((el,i)=>el.style.setProperty('--p',Math.min(1,Math.max(0,at-i)).toFixed(2)));$('#player-now').textContent=fmtTime(cur);$('#player-end').textContent=fmtTime(dur);const w=$('#player-wave');w.setAttribute('aria-valuemax',Math.round(dur));w.setAttribute('aria-valuenow',Math.round(cur));w.setAttribute('aria-valuetext',`${fmtTime(cur)} / ${fmtTime(dur)}`)}
 function bindPlayer(){
- player.addEventListener('timeupdate',updateWave);player.addEventListener('loadedmetadata',updateWave);
- player.addEventListener('playing',()=>{trackErrors=0;setPlaying(true)});player.addEventListener('pause',()=>setPlaying(false));
- player.addEventListener('ended',()=>stepTrack(1));
- player.addEventListener('error',()=>{if(!nowPlaying)return;setPlaying(false);showToast(tr('Could not load this preview.'));if(++trackErrors<queue().length)stepTrack(1)});
+ const gone=new AbortController(),on=(type,f)=>player.addEventListener(type,()=>{if(shared.live===window)f()},{signal:gone.signal});if(FRAMED)addEventListener('pagehide',()=>gone.abort());
+ on('timeupdate',updateWave);on('loadedmetadata',updateWave);
+ on('playing',()=>{trackErrors=0;setPlaying(true)});on('pause',()=>setPlaying(false));
+ on('ended',()=>stepTrack(1));
+ on('error',()=>{if(!nowPlaying)return;setPlaying(false);showToast(tr('Could not load this preview.'));if(++trackErrors<queue().length)stepTrack(1)});
  startVolume();$('#player-toggle').onclick=togglePreview;$('#player-next').onclick=()=>stepTrack(1);$('#player-prev').onclick=()=>player.currentTime>3?seekTo(0):stepTrack(-1);
  $('#player-close').onclick=()=>{const bar=$('#player-bar');bar.classList.remove('visible');bar.inert=true;stopPreview()};
  const w=$('#player-wave'),at=e=>{const r=w.getBoundingClientRect();seekTo((e.clientX-r.left)/r.width*trackLength())};
  w.onpointerdown=e=>{w.setPointerCapture(e.pointerId);at(e)};w.onpointermove=e=>{if(w.hasPointerCapture(e.pointerId))at(e)};
  w.onkeydown=e=>{const d={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5}[e.key];if(d){e.preventDefault();seekTo(player.currentTime+d)}else if(e.key==='Home'){e.preventDefault();seekTo(0)}};
- if('mediaSession' in navigator)for(const [k,f] of [['play',playPreview],['pause',()=>player.pause()],['nexttrack',()=>stepTrack(1)],['previoustrack',()=>stepTrack(-1)]])navigator.mediaSession.setActionHandler(k,f);
+ if(mediaKeys)for(const [k,f] of [['play',playPreview],['pause',()=>player.pause()],['nexttrack',()=>stepTrack(1)],['previoustrack',()=>stepTrack(-1)]])mediaKeys.setActionHandler(k,f);
+ if(FRAMED)carryOn()
+}
+/* A page that opens while a beat is chosen takes over the strip where the last page left it. */
+function carryOn(){
+ shared.live=window;const b=shared.now&&(beats.find(x=>x.id===shared.now.id)||shared.now);
+ if(b){nowPlaying=shared.now=b;const bar=$('#player-bar');bar.style.transition='none';showPlayer(b);setPlaying(!player.paused);if(player.ended)stepTrack(1);requestAnimationFrame(()=>bar.style.transition='')}
+ HOST.puzzleReady(window)
+}
+/* Moving around the site. Same addresses and the same back button as always. */
+const SITE_PAGE=/\/(?:(?:index|beats|beat|news|about|book|collab)\.html)?$/,pageOf=u=>{const x=new URL(u,location.href);x.hash='';return x.href};
+const keepsMusic=u=>u.origin===location.origin&&SITE_PAGE.test(u.pathname)&&!u.searchParams.has('edit');
+function goTo(to){const u=new URL(to,location.href);if(nowPlaying&&keepsMusic(u))HOST.puzzleGo(u.href);else HOST.location.href=u.href}
+document.addEventListener('click',e=>{
+ const a=e.target.closest?.('a[href]');if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target&&a.target!=='_self'||a.hasAttribute('download')||document.body.classList.contains('is-editing'))return;
+ const u=new URL(a.href);if(!/^https?:$/.test(u.protocol)||a.getAttribute('href').startsWith('#')||u.hash&&pageOf(u)===pageOf(location))return;
+ if(FRAMED||nowPlaying&&keepsMusic(u)){e.preventDefault();goTo(u.href)}
+});
+if(!FRAMED){
+ let frame=null,wantY=0,shown=pageOf(location);
+ const show=(url,y)=>{
+  wantY=y;shown=pageOf(url);if(frame){frame.contentWindow.location.replace(url);return}
+  frame=document.createElement('iframe');frame.className='page-frame';frame.allow='clipboard-write; web-share';frame.src=url;frame.onload=()=>{if(!frame.classList.contains('is-ready'))reveal()};document.body.append(frame)
+ },reveal=()=>{frame.classList.add('is-ready');document.documentElement.classList.add('has-frame');if(!frame.contains(document.activeElement))frame.contentWindow.focus()};
+ window.puzzleGo=url=>{history.replaceState({...history.state,y:frame?frame.contentWindow.scrollY:scrollY},'');history.pushState({},'',url);show(url,0)};
+ window.puzzleReady=w=>{
+  if(!frame||w!==frame.contentWindow)return;const at=w.location.href;
+  if(at!==location.href)history.replaceState(history.state,'',at);shown=pageOf(at);document.title=frame.title=w.document.title;reveal();
+  const y=wantY;wantY=0;if(y){w.scrollTo({top:y,behavior:'instant'});w.requestAnimationFrame(()=>w.scrollTo({top:y,behavior:'instant'}))}
+ };
+ addEventListener('popstate',e=>{if(pageOf(location)===shown)return;if(frame&&shared.now)show(location.href,e.state?.y||0);else location.reload()})
 }
 function openCheckout(){if(!cart.length)return;$('#checkout-form').hidden=false;$('#checkout-sent').hidden=true;$('#checkout-problem').hidden=true;$('#checkout-order').innerHTML=cart.map(i=>`<div class="checkout-order-row"><span>${escapeHtml((beats.find(b=>b.id===i.beatId)||i.beat).title)}<small>${escapeHtml(licenseName(i.license))}</small></span><b>${fmt(i.price)}</b></div>`).join('');$('#checkout-total').textContent=fmtTotal(cart.map(i=>i.price));$('#checkout-money').textContent=moneyNote(cart.map(i=>i.price));$('#checkout-modal').classList.add('open')}
 /* The cart is sent as a request. It is saved for the Studio when the store has room for it, and always opens as an email too. */
@@ -299,9 +353,12 @@ function orderGroups(all){
  }
 }
 orderGroups(load('site',{}).order);
-function bindEvents(){document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){openPlayer(play.dataset.play)}const buy=e.target.closest('[data-buy]');if(buy)pressBuy(buy,e);const remove=e.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);save('cart',cart);renderCart()}});$('.search-toggle').onclick=focusSearch;$('.cart-trigger').onclick=$('#cart-float').onclick=()=>$('#cart-drawer').classList.add('open');new IntersectionObserver(([e])=>$('#cart-float').classList.toggle('is-on',!e.isIntersecting)).observe($('.topbar'));$('.close-drawer').onclick=()=>$('#cart-drawer').classList.remove('open');$('#cart-drawer').onclick=e=>{if(e.target.id==='cart-drawer')e.currentTarget.classList.remove('open')};$('.modal-close').onclick=()=>$('#checkout-modal').classList.remove('open');$('#checkout-start').onclick=openCheckout;$('#checkout-form').onsubmit=sendRequest;$('#checkout-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#checkout-text').value);showToast(tr('Copied.'))}catch{$('#checkout-text').select()}};bindPlayer();if($('#beat-search'))$('#beat-search').oninput=applyBeatFilters;if($('#sort-beats'))$('#sort-beats').onchange=e=>{const v=e.target.value;v.startsWith('genre:')?pickGenre(v.slice(6)):applyBeatFilters()};if($('#genre-filters'))$('#genre-filters').onclick=e=>{const b=e.target.closest('[data-genre]');if(b)pickGenre(b.dataset.genre)};$$('[data-panel]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.panel));$('.mobile-menu').onclick=()=>{const nav=$('.main-nav'),open=nav.classList.toggle('open');$('.mobile-menu').setAttribute('aria-expanded',String(open));$('.mobile-menu').setAttribute('aria-label',tr(open?'Close menu':'Open menu'))};if($('#newsletter-form'))$('#newsletter-form').onsubmit=e=>{e.preventDefault();showToast(tr('Email signup is a demo. Connect an email service before launch.'));e.target.reset()};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();focusSearch()}if(e.key==='Escape'){$$('.drawer-overlay,.modal-overlay').forEach(x=>x.classList.remove('open'));$('.main-nav').classList.remove('open');$('.mobile-menu')?.setAttribute('aria-expanded','false')}})}
+/* The menu covers the whole window. What lies behind it cannot be reached while it is open. */
+const menuOpen=()=>$('.main-nav').classList.contains('open');
+function openMenu(on){$('.main-nav').classList.toggle('open',on);const b=$('.mobile-menu');b.setAttribute('aria-expanded',String(on));b.setAttribute('aria-label',tr(on?'Close menu':'Open menu'));$$('main,.site-footer').forEach(x=>x.inert=on)}
+function bindEvents(){document.addEventListener('click',e=>{const play=e.target.closest('[data-play]');if(play){openPlayer(play.dataset.play)}const buy=e.target.closest('[data-buy]');if(buy)pressBuy(buy,e);const remove=e.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);save('cart',cart);renderCart()}});$('.search-toggle').onclick=focusSearch;$('.cart-trigger').onclick=$('#cart-float').onclick=()=>$('#cart-drawer').classList.add('open');new IntersectionObserver(([e])=>$('#cart-float').classList.toggle('is-on',!e.isIntersecting)).observe($('.topbar'));$('.close-drawer').onclick=()=>$('#cart-drawer').classList.remove('open');$('#cart-drawer').onclick=e=>{if(e.target.id==='cart-drawer')e.currentTarget.classList.remove('open')};$('.modal-close').onclick=()=>$('#checkout-modal').classList.remove('open');$('#checkout-start').onclick=openCheckout;$('#checkout-form').onsubmit=sendRequest;$('#checkout-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#checkout-text').value);showToast(tr('Copied.'))}catch{$('#checkout-text').select()}};bindPlayer();if($('#beat-search'))$('#beat-search').oninput=applyBeatFilters;if($('#sort-beats'))$('#sort-beats').onchange=e=>{const v=e.target.value;v.startsWith('genre:')?pickGenre(v.slice(6)):applyBeatFilters()};if($('#genre-filters'))$('#genre-filters').onclick=e=>{const b=e.target.closest('[data-genre]');if(b)pickGenre(b.dataset.genre)};$$('[data-panel]').forEach(b=>b.onclick=()=>switchPanel(b.dataset.panel));$('.mobile-menu').onclick=()=>openMenu(!menuOpen());addEventListener('pagehide',()=>openMenu(false));if($('#newsletter-form'))$('#newsletter-form').onsubmit=e=>{e.preventDefault();showToast(tr('Email signup is a demo. Connect an email service before launch.'));e.target.reset()};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();focusSearch()}if(e.key==='Escape'){$$('.drawer-overlay,.modal-overlay').forEach(x=>x.classList.remove('open'));if(menuOpen()){openMenu(false);$('.mobile-menu').focus()}}})}
 /* Redraw script-made content in the new language; the music and forms are left alone. */
-document.addEventListener('langchange',()=>{fillCurrencyMenus();renderBeats();renderJournal();renderCart();applySettings();setPlaying(isToggleOn());if(nowPlaying)showTrack(nowPlaying);$('.mobile-menu').setAttribute('aria-label',tr($('.main-nav').classList.contains('open')?'Close menu':'Open menu'))});
+document.addEventListener('langchange',()=>{fillCurrencyMenus();renderBeats();renderJournal();renderCart();applySettings();setPlaying(isToggleOn());if(nowPlaying)showTrack(nowPlaying);openMenu(menuOpen())});
 /* A strip at the top for the people who run the site: whose version is on the screen, and the button that makes it public. */
 function drawVersion(){
  $('.version-bar')?.remove();if(!mineReady||document.body.classList.contains('is-editing')||new URLSearchParams(location.search).has('edit'))return;
@@ -316,11 +373,26 @@ function drawVersion(){
 }
 /* The mail starts with a subject and a few questions, in the visitor's language. */
 document.addEventListener('click',e=>{const a=e.target.closest('[data-collab-mail]');if(a&&!document.body.classList.contains('is-editing'))a.href=a.href.split('?')[0]+'?subject='+encodeURIComponent(tr('Collaboration with Puzzle Entertainment'))+'&body='+encodeURIComponent(tr('Who I am:')+'\n\n'+tr('What I do:')+'\n\n'+tr('What I would like to make:')+'\n\n'+tr('Link:')+' ')},true);
-async function init(){migrateLegacyCopy();steadyLayout();await Promise.all([loadBeats(),loadSite(),loadPosts(),loadCurrency()]);if(siteData.settings)settings={...settings,...siteData.settings};setWords(siteData.words);orderGroups(siteData.order);renderBeats();renderJournal();renderCart();applySettings();fillCurrencyMenus();bindEvents();drawVersion();const note=sessionStorage.getItem('ryanbeats-note');if(note){sessionStorage.removeItem('ryanbeats-note');showToast(tr(note))}document.fonts.ready.then(steadyLayout);const params=new URLSearchParams(location.search);if($('#admin-view'))startStudio(params.get('panel')||'overview');if(params.get('focus')==='search')setTimeout(()=>$('#beat-search')?.focus(),50)}
+/* Draws everything from what is in memory right now. */
+function drawAll(){if(siteData.settings)settings={...settings,...siteData.settings};setWords(siteData.words);orderGroups(siteData.order);renderBeats();renderJournal();renderCart();applySettings();fillCurrencyMenus()}
+/* What this browser saw last time is shown at once. The newest comes right after, and the page is only drawn again if something is different. */
+function useKept(){
+ if(EDITING||PAGE==='studio'||PAGE==='admin'||load('site-for','')!==siteFor())return false;
+ const kept=load('beats-live',[]),id=new URLSearchParams(location.search).get('b');if(!kept.length||id&&!kept.some(b=>b.id===id))return false;
+ beats=kept;posts=load('news',[]);siteData=load('site',{});const rate=load('rate-'+wantedCurrency(),null);if(rate?.rate>0)Object.assign(money,{code:wantedCurrency(),rate:rate.rate});
+ return true
+}
+async function init(){
+ migrateLegacyCopy();steadyLayout();
+ const state=()=>JSON.stringify([beats,posts,siteData,money]),kept=useKept(),before=kept&&state();if(kept){drawAll();bindEvents()}
+ await Promise.all([loadBeats(),loadSite(),loadPosts(),loadCurrency()]);
+ if(!kept){drawAll();bindEvents()}else if(state()!==before){drawAll();if(nowPlaying)showTrack(nowPlaying)}
+ drawVersion();const note=sessionStorage.getItem('ryanbeats-note');if(note){sessionStorage.removeItem('ryanbeats-note');showToast(tr(note))}document.fonts.ready.then(steadyLayout);const params=new URLSearchParams(location.search);if($('#admin-view'))startStudio(params.get('panel')||'overview');if(params.get('focus')==='search')setTimeout(()=>$('#beat-search')?.focus(),50)
+}
 /* Hover effects rest while the page moves, and the ticker stops when nobody sees it. */
 function initFlow(){
  let rest;addEventListener('scroll',()=>{if(rest)clearTimeout(rest);else document.documentElement.classList.add('is-scrolling');rest=setTimeout(()=>{rest=0;document.documentElement.classList.remove('is-scrolling')},110)},{passive:true});
- const seen=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('is-away',!e.isIntersecting)));$$('.ticker,.announcement').forEach(e=>seen.observe(e))
+ const seen=new IntersectionObserver(l=>l.forEach(e=>e.target.classList.toggle('is-away',!e.isIntersecting)));$$('.ticker,.hero-disc').forEach(e=>seen.observe(e))
 }
 initFlow();
 init();

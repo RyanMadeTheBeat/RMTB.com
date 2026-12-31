@@ -163,6 +163,7 @@ function startEditing(d,fromLocal){
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
  begin();openWords();
  if(peeked){
+  if(peeked.spot?.q?.startsWith('.topbar'))openMenu(true);
   const close=bar.querySelector('a');close.href=here()+'?lang='+LANG+keepBeat;close.addEventListener('click',()=>{close.href=here()+'?lang='+LANG+keepBeat;sessionStorage.setItem(PEEK,JSON.stringify({page,back:true,y:scrollY}))});
   const el=peeked.key&&nodes.get(peeked.key),go=()=>scrollTo({top:el?scrollY+el.getBoundingClientRect().top-peeked.top:peeked.y,behavior:'instant'});go();
   const list=peeked.spot?document.querySelectorAll(peeked.spot.q):[],spot=el||list[peeked.spot?.n]||list[0];if(spot){if(spot.isContentEditable)spot.focus({preventScroll:true});if(el)select(el)}

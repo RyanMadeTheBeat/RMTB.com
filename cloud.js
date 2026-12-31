@@ -14,7 +14,7 @@ async function isAdmin(){const c=await cloud(),{data:{session}}=await c.auth.get
 /* Website texts, covers and store settings: one row per page. The last copy is kept for quick starts.
    publicSite is what visitors see. Everyone in the team also has an own version (mine): only what that person has changed,
    with the public text it started from. Nothing in it reaches visitors, or anyone else in the team, until it is published. */
-let siteData={},publicSite={},mine={},mineReady=false;
+let siteData={},publicSite={},mine={},mineReady=false,siteReady=false;
 const VIEW='ryanbeats-view',signedInHere=()=>{try{return !!localStorage.getItem('sb-'+new URL(CLOUD.url).hostname.split('.')[0]+'-auth-token')}catch{return false}};
 const seesPublic=()=>{try{return sessionStorage.getItem(VIEW)==='public'&&!new URLSearchParams(location.search).has('edit')&&document.body.dataset.page!=='studio'}catch{return false}};
 const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),alike=(a,b)=>{if(a===b)return true;if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>alike(x,b[i]));if(!plain(a)||!plain(b))return false;const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(x=>Object.hasOwn(b,x)&&alike(a[x],b[x]))};
@@ -31,7 +31,9 @@ function mergeSite(base,own,pub,clash=()=>{}){
  }
  clash();return own
 }
-function mixSite(){siteData={...publicSite};if(mineReady&&!seesPublic())for(const [page,v] of Object.entries(mine)){const d=mergeSite(v.base,v.data,publicSite[page]??{});if(d!==undefined)siteData[page]=d}save('site',siteData)}
+function mixSite(){siteData={...publicSite};if(mineReady&&!seesPublic())for(const [page,v] of Object.entries(mine)){const d=mergeSite(v.base,v.data,publicSite[page]??{});if(d!==undefined)siteData[page]=d}save('site',siteData);save('site-for',siteFor())}
+/* The kept copy only counts for the same kind of visit: signed in or not, own version or the public one. */
+const siteFor=()=>`${signedInHere()} ${seesPublic()}`;
 async function loadMine(){
  mine={};mineReady=false;if(!signedInHere())return;
  if(await isAdmin()){mine=Object.fromEntries(cloudOk(await (await cloud()).from('site_versions').select('page,data,base')).map(r=>[r.page,{data:r.data,base:r.base}]));mineReady=true}
@@ -39,11 +41,11 @@ async function loadMine(){
 async function loadSite(){
  const own=loadMine().catch(e=>console.warn('Own version not loaded',e));
  try{publicSite=Object.fromEntries((await cloudFetch('site_content?select=page,data')).map(r=>[r.page,r.data]))}catch(e){console.warn('Site content not loaded',e);mineReady=false;await own;mineReady=false;siteData=load('site',{});return}
- await own;mixSite()
+ await own;mixSite();siteReady=true
 }
 /* Saves in the person's own version. */
 async function saveSite(page,data){
- if(!mineReady||seesPublic())throw new Error('Own version not loaded');
+ if(!mineReady||!siteReady||seesPublic())throw new Error('Own version not loaded');
  const base=publicSite[page]??{};
  if(alike(data,base)){await dropMine(page);return}
  cloudOk(await (await cloud()).from('site_versions').upsert({page,data,base,updated_at:new Date().toISOString()}));mine[page]={data,base};mixSite();window.drawVersion?.()
