@@ -100,10 +100,11 @@ async function startStudio(panel){
  const view=$('#admin-view');let ok=false,offline=false;
  try{ok=await isAdmin()}catch{offline=true}
  if(!ok){showLogin(panel,offline);return}
- $('#studio-login')?.remove();view.hidden=false;
+ $('#studio-login')?.remove();view.hidden=false;if(!mineReady)try{await loadMine();mixSite();if(siteData.settings)settings={...settings,...siteData.settings};drawVersion()}catch(e){console.warn(e)}
  const c=await cloud(),{data:{session}}=await c.auth.getSession();$('.user-chip b').textContent=session.user.email;
- $('#logout').onclick=async e=>{e.preventDefault();await c.auth.signOut({scope:'local'});location.href='studio.html'};
+ $('#logout').onclick=async e=>{e.preventDefault();await c.auth.signOut({scope:'local'});localStorage.removeItem('ryanbeats-site');sessionStorage.removeItem(VIEW);location.href='studio.html'};
  try{await Promise.all([loadAllPosts(),loadAllBeats()])}catch{showToast('Some content could not load. Reload the page.')}
+ startChat(session.user).catch(e=>console.warn('Chat not loaded',e));
  switchPanel(panel);
  const wanted=panel==='news'&&new URLSearchParams(location.search).get('post');if(wanted){const p=posts.find(x=>x.id===wanted);if(p||wanted==='new'){showPostForm(p);$('#post-form-wrap').scrollIntoView({block:'start'});$('#post-form [name=title]').focus({preventScroll:true})}}
  c.channel('studio-bookings').on('postgres_changes',{event:'*',schema:'public',table:'bookings'},p=>{if(p.eventType==='INSERT')showToast(`New booking: ${p.new.name}, ${p.new.day} ${p.new.start_time.slice(0,5)}`);if(activePanel==='bookings')renderBookingsPanel($('#admin-content'))}).subscribe();

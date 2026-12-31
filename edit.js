@@ -42,7 +42,7 @@ function moveBeside(el,other){
 function sorted(group){
  const name=Object.keys(SORTS).find(n=>group.matches(SORTS[n]));newOrder={...newOrder,[name]:sortKids(group).map(k=>k.dataset.sort)};
  if(editing){orderChanged?.(name);return}
- saving=saving.then(async()=>{const order=newOrder;if(!order)return;newOrder=null;try{await saveSite('order',{...siteData.order,...order});showToast('Saved. Visitors see it now.')}catch(e){console.error(e);if(!newOrder)orderGroups({...Object.fromEntries(Object.keys(order).map(n=>[n,firstOrder[n]])),...siteData.order});showToast('Could not save the new order. Sign in to the Studio and try again.')}})
+ saving=saving.then(async()=>{const order=newOrder;if(!order)return;newOrder=null;try{await saveSite('order',{...siteData.order,...order});showToast(tr('Saved in your own version.'))}catch(e){console.error(e);if(!newOrder)orderGroups({...Object.fromEntries(Object.keys(order).map(n=>[n,firstOrder[n]])),...siteData.order});showToast(seesPublic()?tr('Show your own version first, then make changes.'):'Could not save the new order. Sign in to the Studio and try again.')}})
 }
 function dragSort(el,e){
  const group=el.parentElement,nav=group.matches('.main-nav'),kids=()=>sortKids(group),ids=()=>kids().map(k=>k.dataset.sort).join('|'),first=ids(),[x0,y0]=[e.clientX+scrollX,e.clientY+scrollY],fx=el.offsetLeft,fy=el.offsetTop,row=kids().every(k=>Math.abs(k.offsetTop-fy)<4),col=kids().every(k=>Math.abs(k.offsetLeft-fx)<4);let on=false;
@@ -70,7 +70,7 @@ addEventListener('click',e=>{if(dropped&&performance.now()-dropped<80){e.prevent
 addEventListener('dragstart',e=>{if(document.body.matches('.is-peeking,.is-sorting')||editing&&e.target.closest?.('[data-sort]'))e.preventDefault()},true);
 addEventListener('pointerdown',e=>{if(e.button||!(document.body.classList.contains('is-peeking')||e.altKey&&document.body.classList.contains('is-editing'))||e.target.closest?.('.menu-grip'))return;const el=e.target.closest?.('[data-sort]');if(el){e.preventDefault();dragSort(el,e)}},true);
 /* Hold Option while signed in to see what can be changed on this page. A click opens the editor at the same place. */
-const signedIn=()=>{try{return !!localStorage.getItem('sb-'+new URL(CLOUD.url).hostname.split('.')[0]+'-auth-token')}catch{return false}},PEEK='ryanbeats-peek';
+const signedIn=signedInHere,PEEK='ryanbeats-peek';
 const recall=()=>{try{const v=JSON.parse(sessionStorage.getItem(PEEK));sessionStorage.removeItem(PEEK);return v?.page===page?v:null}catch{return null}};
 const jump=(to,v)=>{sessionStorage.setItem(PEEK,JSON.stringify({page,...v}));location.href=to};
 const here=()=>location.pathname.split('/').pop()||'index.html',beatId=new URLSearchParams(location.search).get('b'),keepBeat=beatId?'&b='+encodeURIComponent(beatId):'';
@@ -159,7 +159,7 @@ function startEditing(d,fromLocal){
  async function saveAll(){
   const button=bar.querySelector('[data-e=save]');button.disabled=true;state.textContent='Saving…';
   collect();
-  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);if(licDirty){await saveSite('licenses',{...siteData.licenses,...licenseDraft});licDirty=false}if(Object.keys(wordChanges).length){await saveSite('words',mergeWords(siteData.words,wordChanges));wordChanges={}}if(newOrder){const order=newOrder;await saveSite('order',{...siteData.order,...order});if(newOrder===order)newOrder=null}draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast('Saved. Visitors see it now.')}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
+  try{for(const x of [...Object.values(items),...blocks])if(x.media)x.media=await moveLocalMedia(x.media);const data={items,blocks};await saveSite(page,data);if(licDirty){await saveSite('licenses',{...siteData.licenses,...licenseDraft});licDirty=false}if(Object.keys(wordChanges).length){await saveSite('words',mergeWords(siteData.words,wordChanges));wordChanges={}}if(newOrder){const order=newOrder;await saveSite('order',{...siteData.order,...order});if(newOrder===order)newOrder=null}draft=null;d=data;const all=load('edits',{});delete all[page];save('edits',all);dirty=false;state.textContent='Saved';showToast(tr('Saved in your own version.'))}catch(e){console.error(e);state.textContent='Not saved';showToast('Could not save. Check your connection and try again.')}button.disabled=false}
  bar.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()};
  begin();openWords();
  if(peeked){
@@ -174,7 +174,7 @@ function startEditing(d,fromLocal){
  addEventListener('keyup',e=>{if(e.key!=='Alt'||!tap||performance.now()-tap>600)return;tap=0;e.preventDefault();jump(here()+'?lang='+LANG+keepBeat,{back:true,y:scrollY})},true);
  bar.onclick=async e=>{const l=e.target.closest('[data-l]')?.dataset.l;if(l){setLang(l);return}const c=e.target.closest('[data-e]')?.dataset.e;if(!c)return;
   if(c==='save')saveAll();
-  else if(c==='reset'){if(!confirm('Remove all your changes on this page?'))return;try{await saveSite(page,{items:{},blocks:[]});const all=load('edits',{});delete all[page];save('edits',all);dirty=false;location.reload()}catch{showToast('Could not reset the page. Try again.')}}
+  else if(c==='reset'){if(!confirm('Remove your own unpublished changes on this page? The public site stays as it is.'))return;try{await dropMine(page);const all=load('edits',{});delete all[page];save('edits',all);dirty=false;location.reload()}catch{showToast('Could not reset the page. Try again.')}}
   else if(!needs())return;
   else if(c==='bold'||c==='italic'){document.execCommand(c);touch()}
   else if(c==='link'){const url=prompt('Link address','https://');if(url&&/^(https?:|mailto:|tel:)/i.test(url)){document.execCommand('createLink',false,url);touch()}}

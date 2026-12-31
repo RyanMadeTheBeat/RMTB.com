@@ -47,7 +47,7 @@ for key, (out, active, title, desc) in PAGES.items():
              'logo': BASE + 'assets/brand/puzzle-icon.png', 'founder': {'@type': 'Person', 'name': 'Ryan', 'alternateName': 'Ryan Made The Beat', 'jobTitle': 'Music producer, guitarist and songwriter'},
              'address': {'@type': 'PostalAddress', 'addressLocality': 'Kungälv', 'addressCountry': 'SE'}}]}, ensure_ascii=False) + '</script>\n'
     h = h.replace('  <script src="lang.js', extra + '  <script src="lang.js')
-    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=7"></script>\n  <script src="beatadmin.js?v=6"></script>\n  <script src="beatbatch.js?v=2"></script>\n  <script src="words.js?v=3"></script>\n  <script src="studio.js?v=7"></script>\n  ', 'book': '<script src="book.js?v=7"></script>\n  <script src="edit.js?v=11"></script>\n  '}.get(key, '<script src="edit.js?v=11"></script>\n  '))
+    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=7"></script>\n  <script src="beatadmin.js?v=7"></script>\n  <script src="beatbatch.js?v=2"></script>\n  <script src="words.js?v=4"></script>\n  <script src="chat.js?v=1"></script>\n  <script src="studio.js?v=8"></script>\n  ', 'book': '<script src="book.js?v=7"></script>\n  <script src="edit.js?v=12"></script>\n  '}.get(key, '<script src="edit.js?v=12"></script>\n  '))
     html = f'{h}<body data-page="{key}">\n{t}  <main>\n{page}  </main>\n{foot}'
     (ROOT / out).write_text(html, encoding='utf-8')
     print('wrote', out)

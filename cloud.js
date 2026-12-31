@@ -11,10 +11,65 @@ function cloud(){return cloudReady??=new Promise((resolve,reject)=>{const s=docu
 const cloudOk=r=>{if(r.error)throw r.error;return r.data};
 async function isAdmin(){const c=await cloud(),{data:{session}}=await c.auth.getSession();return !!session&&cloudOk(await c.rpc('is_admin'))===true}
 
-/* Website texts, covers and store settings: one row per page. The last copy is kept for quick starts. */
-let siteData={};
-async function loadSite(){try{siteData=Object.fromEntries((await cloudFetch('site_content?select=page,data')).map(r=>[r.page,r.data]));save('site',siteData)}catch(e){console.warn('Site content not loaded',e);siteData=load('site',{})}}
-async function saveSite(page,data){cloudOk(await (await cloud()).from('site_content').upsert({page,data,updated_at:new Date().toISOString()}));siteData[page]=data;save('site',siteData)}
+/* Website texts, covers and store settings: one row per page. The last copy is kept for quick starts.
+   publicSite is what visitors see. Everyone in the team also has an own version (mine): only what that person has changed,
+   with the public text it started from. Nothing in it reaches visitors, or anyone else in the team, until it is published. */
+let siteData={},publicSite={},mine={},mineReady=false;
+const VIEW='ryanbeats-view',signedInHere=()=>{try{return !!localStorage.getItem('sb-'+new URL(CLOUD.url).hostname.split('.')[0]+'-auth-token')}catch{return false}};
+const seesPublic=()=>{try{return sessionStorage.getItem(VIEW)==='public'&&!new URLSearchParams(location.search).has('edit')&&document.body.dataset.page!=='studio'}catch{return false}};
+const plain=x=>x!==null&&typeof x==='object'&&!Array.isArray(x),alike=(a,b)=>{if(a===b)return true;if(Array.isArray(a)&&Array.isArray(b))return a.length===b.length&&a.every((x,i)=>alike(x,b[i]));if(!plain(a)||!plain(b))return false;const k=Object.keys(a);return k.length===Object.keys(b).length&&k.every(x=>Object.hasOwn(b,x)&&alike(a[x],b[x]))};
+/* Puts one person's changes on top of the public site. Only what they changed since "base" counts. If both changed the same thing, theirs is used and clash is told. */
+function mergeSite(base,own,pub,clash=()=>{}){
+ if(alike(own,base))return pub;if(alike(pub,base)||alike(pub,own))return own;
+ if(plain(own)&&plain(pub)){const b=plain(base)?base:{},out={};for(const k of new Set([...Object.keys(pub),...Object.keys(own)])){const v=mergeSite(b[k],own[k],pub[k],clash);if(v!==undefined)out[k]=v}return out}
+ const blocks=x=>Array.isArray(x)&&x.every(b=>plain(b)&&b.id);
+ if(blocks(own)&&blocks(pub)){
+  const by=x=>new Map((blocks(x)?x:[]).map(b=>[b.id,b])),B=by(base),O=by(own),P=by(pub),out=[];
+  for(const b of own){const v=mergeSite(B.get(b.id),b,P.get(b.id),clash);if(v!==undefined)out.push(v)}
+  for(const b of pub)if(!O.has(b.id)){const v=mergeSite(B.get(b.id),undefined,b,clash);if(v!==undefined)out.push(v)}
+  return out
+ }
+ clash();return own
+}
+function mixSite(){siteData={...publicSite};if(mineReady&&!seesPublic())for(const [page,v] of Object.entries(mine)){const d=mergeSite(v.base,v.data,publicSite[page]??{});if(d!==undefined)siteData[page]=d}save('site',siteData)}
+async function loadMine(){
+ mine={};mineReady=false;if(!signedInHere())return;
+ if(await isAdmin()){mine=Object.fromEntries(cloudOk(await (await cloud()).from('site_versions').select('page,data,base')).map(r=>[r.page,{data:r.data,base:r.base}]));mineReady=true}
+}
+async function loadSite(){
+ const own=loadMine().catch(e=>console.warn('Own version not loaded',e));
+ try{publicSite=Object.fromEntries((await cloudFetch('site_content?select=page,data')).map(r=>[r.page,r.data]))}catch(e){console.warn('Site content not loaded',e);mineReady=false;await own;mineReady=false;siteData=load('site',{});return}
+ await own;mixSite()
+}
+/* Saves in the person's own version. */
+async function saveSite(page,data){
+ if(!mineReady||seesPublic())throw new Error('Own version not loaded');
+ const base=publicSite[page]??{};
+ if(alike(data,base)){await dropMine(page);return}
+ cloudOk(await (await cloud()).from('site_versions').upsert({page,data,base,updated_at:new Date().toISOString()}));mine[page]={data,base};mixSite();window.drawVersion?.()
+}
+async function dropMine(page){const c=await cloud(),{data:{session}}=await c.auth.getSession();let q=c.from('site_versions').delete().eq('user_id',session.user.id);if(page)q=q.eq('page',page);cloudOk(await q);if(page)delete mine[page];else mine={};mixSite();window.drawVersion?.()}
+/* Changes a public row, and starts over from the newest text if someone else was quicker. */
+async function changePublic(page,make){
+ const c=await cloud();
+ for(let n=0;n<4;n++){
+  const row=cloudOk(await c.from('site_content').select('data,updated_at').eq('page',page).maybeSingle()),data=make(row?.data??{}),at=new Date().toISOString();
+  const r=row?await c.from('site_content').update({data,updated_at:at}).eq('page',page).eq('updated_at',row.updated_at).select('page'):await c.from('site_content').insert({page,data,updated_at:at}).select('page');
+  if(r.error&&r.error.code!=='23505')throw r.error;if(!r.error&&r.data.length){publicSite[page]=data;return data}
+ }
+ throw new Error('Busy')
+}
+/* What the whole store shares, like the price: straight to the public site. */
+async function saveShared(page,changes){await changePublic(page,d=>({...d,...changes}));mixSite()}
+/* Looks at the newest public site first, so nobody is overwritten without being asked. */
+async function publishMine(ask){
+ if(!mineReady)throw new Error('Own version not loaded');await loadMine();if(!mineReady)throw new Error('Own version not loaded');
+ publicSite=Object.fromEntries((await cloudFetch('site_content?select=page,data')).map(r=>[r.page,r.data]));let clashes=0;
+ for(const [page,v] of Object.entries(mine))mergeSite(v.base,v.data,publicSite[page]??{},()=>clashes++);
+ if(!await ask(clashes)){mixSite();return false}
+ for(const [page,v] of Object.entries({...mine})){await changePublic(page,d=>mergeSite(v.base,v.data,d)??{});await dropMine(page)}
+ return true
+}
 
 const toPost=r=>({...r.data,id:r.id,status:r.status});
 async function loadPosts(){try{posts=(await cloudFetch('posts?select=id,status,data&status=eq.live&order=published_on.desc,data->>created.desc')).map(toPost);save('news',posts)}catch(e){console.warn('News not loaded',e);posts=load('news',[])}}

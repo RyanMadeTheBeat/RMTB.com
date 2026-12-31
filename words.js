@@ -30,7 +30,7 @@ function renderWords(host){
   if(bad){search.value=bad;all=false;draw();q('#word-note').textContent='This text lost a part in {brackets}. Put it back, then save.';return}
   e.target.disabled=true;q('#word-note').textContent='Saving…';
   const saving=new Map(wordEdits),words=mergeWords(siteData.words,Object.fromEntries(saving));
-  try{await saveSite('words',words);for(const [k,v] of saving)if(wordEdits.get(k)===v)wordEdits.delete(k);q('#word-note').textContent='Saved. Visitors see it now.';if(box.isConnected&&!list.contains(document.activeElement))draw()}
+  try{await saveSite('words',words);for(const [k,v] of saving)if(wordEdits.get(k)===v)wordEdits.delete(k);q('#word-note').textContent='Saved in your own version. Publish when you are ready.';if(box.isConnected&&!list.contains(document.activeElement))draw()}
   catch(err){console.error(err);q('#word-note').textContent='Could not save. Check your connection and try again.'}foot()
  };
  draw()
