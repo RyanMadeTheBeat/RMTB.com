@@ -111,9 +111,18 @@ async function hydrateMedia(root){await Promise.all([...root.querySelectorAll('i
 function both(text){const sv=said(text,'sv'),en=said(text,'en'),shown=LANG==='sv'?sv:en,other=LANG==='sv'?en:sv;return sv===text?escapeHtml(text):`<span class="both"><span>${escapeHtml(shown)}</span><span aria-hidden="true">${escapeHtml(other)}</span></span>`}
 async function renderJournal(){
  const file=async m=>{const src=await getPostMediaUrl(m.key);if(!src)return '';const s=escapeHtml(src),alt=escapeHtml(m.name||'');return m.type==='image'?`<img src="${s}" alt="${alt}" loading="lazy"/>`:m.type==='video'?`<video src="${s}" controls preload="none" aria-label="${alt}"></video>`:`<audio src="${s}" controls preload="none" aria-label="${alt}"></audio>`};
- const card=async p=>{const cover=p.cover?await getPostMediaUrl(p.cover):'',media=(await Promise.all((p.media||[]).map(file))).join(''),body=postBodyHtml(p);return `<article class="journal-card"><div class="journal-image ${cover?'has-cover':escapeHtml(p.image||'journal-1')}">${cover?`<img src="${escapeHtml(cover)}" alt=""/>`:''}<span>${escapeHtml(tr(p.tag||'NEWS'))}</span></div><span class="journal-date">${escapeHtml(p.date||'')}</span><h3>${both(p.title||'')}</h3><p>${both(p.excerpt||'')}</p>${body?`<details class="journal-story"><summary>${tr('Read the full story')}</summary><div class="post-body" data-style="${escapeHtml(p.style||'clean')}">${body}</div></details>`:''}${media?`<div class="journal-media">${media}</div>`:''}</article>`};
+ const card=async p=>{const cover=p.cover?await getPostMediaUrl(p.cover):'',media=(await Promise.all((p.media||[]).map(file))).join(''),body=postBodyHtml(p);return `<article class="journal-card" data-post="${escapeHtml(p.id||'')}"><div class="journal-image ${cover?'has-cover':escapeHtml(p.image||'journal-1')}">${cover?`<img src="${escapeHtml(cover)}" alt=""/>`:''}<span>${escapeHtml(tr(p.tag||'NEWS'))}</span></div><span class="journal-date">${escapeHtml(p.date||'')}</span><h3>${both(p.title||'')}</h3><p>${both(p.excerpt||'')}</p>${body?`<details class="journal-story"><summary>${tr('Read the full story')}</summary><div class="post-body" data-style="${escapeHtml(p.style||'clean')}">${body}</div></details>`:''}${media?`<div class="journal-media">${media}</div>`:''}</article>`};
  const live=posts.filter(p=>p.status!=='draft');
  for(const [host,list] of [[$('#home-journal'),live.slice(0,3)],[$('#journal-grid'),live]])if(host){host.innerHTML=(await Promise.all(list.map(card))).join('');await hydrateMedia(host)}
+ if(PAGE==='news')ownerTools();
+}
+/* Only the people who can open the Studio see these: write a post, or change one, straight from the News page. */
+let ownerCheck=null;
+async function ownerTools(){
+ let key=null;try{key=localStorage.getItem('sb-'+new URL(CLOUD.url).hostname.split('.')[0]+'-auth-token')}catch{}
+ if(!key||!await (ownerCheck??=isAdmin().catch(()=>false)))return;
+ $('.write-post')?.remove();$('.journal-intro').insertAdjacentHTML('beforeend',`<a class="button write-post" href="studio.html?panel=news&post=new">${tr('Write a post')}</a>`);
+ $$('#journal-grid [data-post]').forEach(c=>{if(!c.querySelector('.change-post'))c.insertAdjacentHTML('beforeend',`<a class="change-post" href="studio.html?panel=news&post=${encodeURIComponent(c.dataset.post)}">${tr('Change this post')}</a>`)});
 }
 /* Scoreboard on the Beats page: beats in the store, time left of the preview, beats in the cart. Digits have seven parts, like in an arena. */
 const SEGMENTS=['M4 0H20L16 4H8Z','M21 1V17L19 19L17 16V5Z','M21 23V39L17 35V24L19 21Z','M4 40H20L16 36H8Z','M3 23V39L7 35V24L5 21Z','M3 1V17L5 19L7 16V5Z','M6 20L8 18H16L18 20L16 22H8Z'],DIGITS=['012345','12','01346','01236','1256','02356','023456','012','0123456','012356'],scored={};

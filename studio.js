@@ -32,7 +32,7 @@ function showPostForm(post){
   const buttons=form.querySelectorAll('.form-actions button');buttons.forEach(b=>b.disabled=true);
   try{const media=[...old];for(const f of files)media.push({key:await storePostMedia(f),type:f.type.startsWith('video/')?'video':'audio',name:f.name});
    const item={...(post||{}),created:post?.created||new Date().toISOString(),id:post?.id||crypto.randomUUID(),date:post?.date||new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase(),title:d.get('title').trim(),excerpt:d.get('excerpt').trim(),tag:d.get('tag').trim()||'NEWS',style:d.get('style'),status,html:cleanHtml(editor.innerHTML),cover:cover?.size?await storePostMedia(cover):post?.cover,image:post?.image||'journal-'+(posts.length%3+1),media};
-   delete item.body;await savePost(item);posts=editing?posts.map(p=>p.id===post.id?item:p):[item,...posts];renderAdmin('news');showToast(status==='draft'?'Draft saved. Only you can see it.':'Published. Visitors see it now.')
+   delete item.body;await savePost(item);posts=editing?posts.map(p=>p.id===post.id?item:p):[item,...posts];if(status!=='draft'&&new URLSearchParams(location.search).get('post')){location.href='news.html';return}renderAdmin('news');showToast(status==='draft'?'Draft saved. Only you can see it.':'Published. Visitors see it now.')
   }catch(err){console.error(err);showToast('Could not save. Check your connection and try again.');buttons.forEach(b=>b.disabled=false)}};
 }
 
@@ -103,6 +103,7 @@ async function startStudio(panel){
  $('#logout').onclick=async e=>{e.preventDefault();await c.auth.signOut({scope:'local'});location.href='studio.html'};
  try{await Promise.all([loadAllPosts(),loadAllBeats()])}catch{showToast('Some content could not load. Reload the page.')}
  switchPanel(panel);
+ const wanted=panel==='news'&&new URLSearchParams(location.search).get('post');if(wanted){const p=posts.find(x=>x.id===wanted);if(p||wanted==='new'){showPostForm(p);$('#post-form-wrap').scrollIntoView({block:'start'});$('#post-form [name=title]').focus({preventScroll:true})}}
  c.channel('studio-bookings').on('postgres_changes',{event:'*',schema:'public',table:'bookings'},p=>{if(p.eventType==='INSERT')showToast(`New booking: ${p.new.name}, ${p.new.day} ${p.new.start_time.slice(0,5)}`);if(activePanel==='bookings')renderBookingsPanel($('#admin-content'))}).subscribe();
 }
 function showLogin(panel,offline){
