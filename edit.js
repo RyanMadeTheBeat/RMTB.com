@@ -1,7 +1,7 @@
 /* Edit the site in place: open any page with ?edit (Studio > Website). Text keeps the page's own typography. */
 (()=>{
 const page=document.body.dataset.page,editing=new URLSearchParams(location.search).has('edit');
-const SKIP='form,.featured-grid,.beat-grid,.journal-grid,.calendar,.library-controls,.library-bottom,.ticker,.book-sent,.listen-pill,.edit-bar';
+const SKIP='.hero-disc,form,.featured-grid,.beat-grid,.journal-grid,.calendar,.library-controls,.library-bottom,.ticker,.book-sent,.listen-pill,.edit-bar';
 const hash=s=>{let h=5381;for(const c of s.replace(/\s+/g,' ').trim())h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)};
 const english=el=>{const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let t='';while(w.nextNode())t+=langSource.get(w.currentNode)??w.currentNode.nodeValue;return t};
 const nodes=new Map(),add=(el,base)=>{let k=base,n=2;while(nodes.has(k))k=base+'-'+n++;nodes.set(k,el);el.dataset.key=k};

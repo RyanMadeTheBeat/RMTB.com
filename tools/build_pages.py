@@ -12,20 +12,20 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'src'
 BASE = 'https://ryanmadethebeat.github.io/RMTB.com/'  # change when the domain is live
 PAGES = {
-    'home':    ('index.html',   'home',    'Ryan Made The Beat | Beats for your next song',
-                'Trap, hip-hop and pop beats by Ryan. Preview instrumentals, compare licenses and find the sound for your next song.'),
-    'library': ('beats.html',   'library', 'Beats | Ryan Made The Beat',
+    'home':    ('index.html',   'home',    'Puzzle Entertainment | Beats, studio and production',
+                'Beats, studio time and full production from Kungälv, Sweden. Preview every beat for free and choose a license.'),
+    'library': ('beats.html',   'library', 'Beats | Puzzle Entertainment',
                 'Listen to every beat for free and choose a license for your release.'),
-    'beat':    ('beat.html',    None,      'Beat | Ryan Made The Beat',
+    'beat':    ('beat.html',    None,      'Beat | Puzzle Entertainment',
                 'Listen to this beat and choose a license for your release.'),
-    'news':    ('news.html',    'news',    'News | Ryan Made The Beat',
+    'news':    ('news.html',    'news',    'News | Puzzle Entertainment',
                 'New beats, sessions and updates from the studio.'),
-    'about':   ('about.html',   'about',   'About | Ryan Made The Beat',
-                'Meet Ryan, the producer behind Ryan Made The Beat.'),
-    'book':    ('book.html',    'book',    'Studio session in Kungälv | Ryan Made The Beat',
-                'Book a studio session with producer Ryan in Kungälv, near Gothenburg, or start a full production.'),
-    'studio':  ('studio.html',  None,      'Studio | Ryan Made The Beat',
-                'Owner panel for Ryan Made The Beat.'),
+    'about':   ('about.html',   'about',   'About | Puzzle Entertainment',
+                'What Puzzle Entertainment is and who started it.'),
+    'book':    ('book.html',    'book',    'Studio session in Kungälv | Puzzle Entertainment',
+                'Book a studio session in Kungälv, near Gothenburg, or start a full production.'),
+    'studio':  ('studio.html',  None,      'Studio | Puzzle Entertainment',
+                'Owner panel for Puzzle Entertainment.'),
 }
 head = (SRC / 'head.html').read_text(encoding='utf-8')
 top = (SRC / 'top.html').read_text(encoding='utf-8')
@@ -42,12 +42,12 @@ for key, (out, active, title, desc) in PAGES.items():
         extra = '  <meta name="robots" content="noindex" />\n'
     if key == 'home':
         extra = '  <script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': [
-            {'@type': 'WebSite', '@id': BASE + '#site', 'url': BASE, 'name': 'Ryan Made The Beat', 'inLanguage': ['en', 'sv']},
-            {'@type': 'Person', '@id': BASE + '#ryan', 'name': 'Ryan Made The Beat', 'url': BASE, 'jobTitle': 'Music producer, guitarist and songwriter',
-             'image': BASE + 'assets/brand/share-portrait.jpg',
+            {'@type': 'WebSite', '@id': BASE + '#site', 'url': BASE, 'name': 'Puzzle Entertainment', 'inLanguage': ['en', 'sv']},
+            {'@type': 'Organization', '@id': BASE + '#puzzle', 'name': 'Puzzle Entertainment', 'url': BASE,
+             'logo': BASE + 'assets/brand/puzzle-icon.png', 'founder': {'@type': 'Person', 'name': 'Ryan', 'alternateName': 'Ryan Made The Beat', 'jobTitle': 'Music producer, guitarist and songwriter'},
              'address': {'@type': 'PostalAddress', 'addressLocality': 'Kungälv', 'addressCountry': 'SE'}}]}, ensure_ascii=False) + '</script>\n'
     h = h.replace('  <script src="lang.js', extra + '  <script src="lang.js')
-    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=5"></script>\n  <script src="beatadmin.js?v=6"></script>\n  <script src="beatbatch.js?v=2"></script>\n  <script src="words.js?v=3"></script>\n  <script src="studio.js?v=4"></script>\n  ', 'book': '<script src="book.js?v=5"></script>\n  <script src="edit.js?v=10"></script>\n  '}.get(key, '<script src="edit.js?v=10"></script>\n  '))
+    foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=6"></script>\n  <script src="beatadmin.js?v=6"></script>\n  <script src="beatbatch.js?v=2"></script>\n  <script src="words.js?v=3"></script>\n  <script src="studio.js?v=5"></script>\n  ', 'book': '<script src="book.js?v=6"></script>\n  <script src="edit.js?v=11"></script>\n  '}.get(key, '<script src="edit.js?v=11"></script>\n  '))
     html = f'{h}<body data-page="{key}">\n{t}  <main>\n{page}  </main>\n{foot}'
     (ROOT / out).write_text(html, encoding='utf-8')
     print('wrote', out)
