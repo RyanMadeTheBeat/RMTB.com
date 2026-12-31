@@ -3,7 +3,7 @@
 
 Edit the shared header/footer in src/top.html and src/bottom.html, and each page's
 content in src/pages/. Then run:  python3 tools/build_pages.py
-It writes index.html, beats.html, news.html, about.html, book.html, beat.html and studio.html,
+It writes index.html, beats.html, news.html, about.html, book.html, collab.html, beat.html and studio.html,
 and sitemap.xml with every live beat. Run it again after adding beats to refresh the sitemap.
 """
 from pathlib import Path
@@ -21,9 +21,11 @@ PAGES = {
     'news':    ('news.html',    'news',    'News | Puzzle Entertainment',
                 'New beats, sessions and updates from the studio.'),
     'about':   ('about.html',   'about',   'About | Puzzle Entertainment',
-                'What Puzzle Entertainment is and who started it.'),
+                'What Puzzle Entertainment is and who we are.'),
     'book':    ('book.html',    'book',    'Studio session in Kungälv | Puzzle Entertainment',
                 'Book a studio session in Kungälv, near Gothenburg, or start a full production.'),
+    'collab':  ('collab.html',  'collab',  'Work with us | Puzzle Entertainment',
+                'Collaborate with Puzzle Entertainment in Kungälv: artists, producers, musicians and creators who want to help each other.'),
     'studio':  ('studio.html',  None,      'Studio | Puzzle Entertainment',
                 'Owner panel for Puzzle Entertainment.'),
 }
@@ -44,7 +46,7 @@ for key, (out, active, title, desc) in PAGES.items():
         extra = '  <script type="application/ld+json">' + json.dumps({'@context': 'https://schema.org', '@graph': [
             {'@type': 'WebSite', '@id': BASE + '#site', 'url': BASE, 'name': 'Puzzle Entertainment', 'inLanguage': ['en', 'sv']},
             {'@type': 'Organization', '@id': BASE + '#puzzle', 'name': 'Puzzle Entertainment', 'url': BASE,
-             'logo': BASE + 'assets/brand/puzzle-icon.png', 'founder': {'@type': 'Person', 'name': 'Ryan', 'alternateName': 'Ryan Made The Beat', 'jobTitle': 'Music producer, guitarist and songwriter'},
+             'logo': BASE + 'assets/brand/puzzle-icon.png', 'member': [{'@type': 'Person', 'name': 'Ryan', 'alternateName': 'Ryan Made The Beat', 'jobTitle': 'Producer and developer'}, {'@type': 'Person', 'name': 'Kenny Hamlin', 'jobTitle': 'Producer and drummer'}],
              'address': {'@type': 'PostalAddress', 'addressLocality': 'Kungälv', 'addressCountry': 'SE'}}]}, ensure_ascii=False) + '</script>\n'
     h = h.replace('  <script src="lang.js', extra + '  <script src="lang.js')
     foot = bottom.replace('{{SCRIPTS}}', {'studio': '<script src="book.js?v=7"></script>\n  <script src="beatadmin.js?v=7"></script>\n  <script src="beatbatch.js?v=2"></script>\n  <script src="words.js?v=4"></script>\n  <script src="chat.js?v=1"></script>\n  <script src="studio.js?v=8"></script>\n  ', 'book': '<script src="book.js?v=7"></script>\n  <script src="edit.js?v=12"></script>\n  '}.get(key, '<script src="edit.js?v=12"></script>\n  '))
@@ -65,7 +67,7 @@ try:
     url, key = re.search(r"url:'([^']+)',key:'([^']+)'", cloud).groups()
     ask = urllib.request.Request(url + '/rest/v1/beats?select=id&status=eq.live&order=position', headers={'apikey': key})
     beats = [b['id'] for b in json.load(urllib.request.urlopen(ask, timeout=8))]
-    paths = ['', 'beats.html', 'news.html', 'about.html', 'book.html'] + ['beat.html?b=' + urllib.parse.quote(i) for i in beats]
+    paths = ['', 'beats.html', 'news.html', 'about.html', 'book.html', 'collab.html'] + ['beat.html?b=' + urllib.parse.quote(i) for i in beats]
     (ROOT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + ''.join(map(entry, paths)) + '</urlset>\n', encoding='utf-8')
     print('wrote sitemap.xml with', len(beats), 'beats')
 except OSError as e:
