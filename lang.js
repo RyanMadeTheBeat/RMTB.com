@@ -2,6 +2,32 @@
    Changing an English text? Change the matching line here too, or that text stays English for Swedish visitors.
    Link straight to a language with ?lang=sv or ?lang=en. The Studio panel is always in English. */
 const SV={
+ // Plugins
+ 'Plugins | Puzzle Entertainment':'Plugins | Puzzle Entertainment',
+ 'A synth with 529 sounds, a vocal compressor and a compressor in four bands. Made by Puzzle Entertainment.':'En synt med 529 ljud, en kompressor för sång och en kompressor i fyra band. Gjorda av Puzzle Entertainment.',
+ 'Our own tools for making and mixing music. You pay once.':'Våra egna verktyg för att göra och mixa musik. Du betalar en gång.',
+ 'Synth with 529 ready sounds.':'Synt med 529 färdiga ljud.',
+ '808s, bells, plucks, e-pianos, leads and heavy bass, sorted by style and type so you find the right one fast. Four large knobs shape the sound: Tone, Move, Dirt and Space.':'808:or, klockor, plucks, elpianon, leads och tung bas, sorterade efter stil och typ så att du snabbt hittar rätt. Fyra stora rattar formar ljudet: Tone, Move, Dirt och Space.',
+ 'Play chords with one key, scratch your own samples, or open Edit and build a sound from nothing.':'Spela ackord med en tangent, scratcha dina egna samplingar eller öppna Edit och bygg ett eget ljud från grunden.',
+ 'Mac and Windows. VST3, AU and its own program.':'Mac och Windows. VST3, AU och som eget program.',
+ 'Hear a few of the sounds':'Hör några av ljuden',
+ 'Makes a vocal sit steady in the beat.':'Får rösten att ligga stadigt i beatet.',
+ 'Gate, compressor and limiter on three faders. It adds no delay, so you can sing or rap through it while recording. Seven ready settings for rap, singing, ad libs and backing vocals.':'Gate, kompressor och limiter på tre reglage. Den ger ingen fördröjning, så du kan sjunga eller rappa genom den medan du spelar in. Sju färdiga inställningar för bland annat rap, sång, ad libs och körer.',
+ 'Mac. VST3 and AU.':'Mac. VST3 och AU.',
+ 'Compressor in four bands.':'Kompressor i fyra band.',
+ 'Hold the 808 in place without touching the rest. Drag the lines in the picture to choose where the bands meet and when each one starts to work. Listen to one band at a time, and blend in as much as you want. Seven ready settings for master, beat, 808, drums and vocals.':'Håll 808:an på plats utan att röra resten. Dra i linjerna i bilden för att välja var banden möts och när vart och ett börjar arbeta. Lyssna på ett band i taget och blanda in så mycket du vill. Sju färdiga inställningar för master, beat, 808, trummor och sång.',
+ 'All three':'Alla tre',
+ 'All three plugins':'Alla tre plugins',
+ 'The synth, Puzzle Vox and Puzzle Bands together.':'Synten, Puzzle Vox och Puzzle Bands tillsammans.',
+ '{amount} less than one by one.':'{amount} billigare än var för sig.',
+ 'Send your order from the cart and we reply with how to pay. Then you get the files and a short guide by email.':'Skicka din beställning från varukorgen så svarar vi med hur du betalar. Sedan får du filerna och en kort guide på mejl.',
+ 'In the cart':'I varukorgen','Coming soon':'Kommer snart',
+ 'Synth':'Synt',
+ 'Synth, Vox and Bands':'Synt, Vox och Bands',
+ 'Also in this order':'Även i beställningen',
+ 'The synth with its list of sounds, four large knobs and a keyboard':'Synten med sin lista över ljud, fyra stora rattar och ett keyboard',
+ 'Puzzle Vox with three faders: Gate, Comp and Gain':'Puzzle Vox med tre reglage: Gate, Comp och Gain',
+ 'Puzzle Bands with a picture of the sound and knobs for four bands':'Puzzle Bands med en bild av ljudet och rattar för fyra band',
  // Artists
  'Artists | Puzzle Entertainment':'Artister | Puzzle Entertainment','Artists':'Artister','Artist':'Artist',
  'Artists who make their music at Puzzle Entertainment in Kungälv. Listen to their songs.':'Artister som gör sin musik på Puzzle Entertainment i Kungälv. Lyssna på deras låtar.',
