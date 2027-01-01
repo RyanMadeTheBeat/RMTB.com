@@ -15,9 +15,9 @@ window.artistTools=a=>{
  shown=a||null;$('.artist-tool')?.remove();const b=document.createElement('button');b.type='button';b.className='artist-tool';b.textContent=tr(a?'Change this artist':'Add an artist');b.onclick=()=>artistForm();
  if(a)$('#artist-page .artist-head>div:last-child').append(b);else if(!$('#artist-index').hidden)$('#artist-index .about-hero').append(b)
 };
-window.artistForm=()=>{
+window.artistForm=id=>{
  if($('.artist-dialog'))return;
- const old=shown&&artists().find(x=>x.id===shown.id),all=artists(),a=structuredClone(old||{line:{},about:{},links:{},songs:[]}),d=document.createElement('dialog');let busy=0,dirty=false,songs=a.songs||[],photo=a.photo||'';
+ const want=id===undefined?shown?.id:id,old=want&&artists().find(x=>x.id===want)||null,all=artists(),a=structuredClone(old||{line:{},about:{},links:{},songs:[]}),d=document.createElement('dialog');let busy=0,dirty=false,songs=a.songs||[],photo=a.photo||'';
  const field=(name,label,value='',more='')=>`<label>${tr(label)}<input name="${name}" value="${escapeHtml(value||'')}" ${more}/></label>`,area=(name,label,value)=>`<label>${tr(label)}<textarea name="${name}" rows="4" maxlength="1500">${escapeHtml(value||'')}</textarea></label>`,places=all.length+(old?0:1),at=old?all.indexOf(old):all.length;
  d.className='artist-dialog';d.setAttribute('aria-label',tr(old?'Change this artist':'Add an artist'));
  d.innerHTML=`<form novalidate><h2>${tr(old?'Change this artist':'Add an artist')}</h2>
@@ -52,7 +52,7 @@ window.artistForm=()=>{
  f.onclick=async e=>{
   const b=e.target.closest('[data-do]'),what=b?.dataset.do;if(!what)return;const i=Number(b.closest('.form-song')?.dataset.i);
   if(what==='close')close();
-  else if(what==='remove'){if(!confirm(tr('Remove {name} from the page?',{name:old.name})))return;if(await store(artists().filter(x=>x.id!==old.id))){d.close();d.remove();location.href='artists.html'}}
+  else if(what==='remove'){if(!confirm(tr('Remove {name} from the page?',{name:old.name})))return;if(await store(artists().filter(x=>x.id!==old.id))){d.close();d.remove();if(PAGE==='studio'){renderAdmin('artists');showToast('Saved in your own version. Publish when you are ready.')}else location.href='artists.html'}}
   else{if(what==='drop')songs.splice(i,1);else{const to=i+(what==='up'?-1:1);[songs[i],songs[to]]=[songs[to],songs[i]]}dirty=true;drawSongs()}
  };
  f.onsubmit=async e=>{
@@ -63,8 +63,24 @@ window.artistForm=()=>{
   const list=artists().filter(x=>x.id!==old?.id),id=old?.id||slug(name,new Set(list.map(x=>x.id)));
   list.splice(f.elements.place?Number(v('place')):list.length,0,{...a,id,name,photo,line:{sv:v('lineSv'),en:v('lineEn')},about:{sv:v('aboutSv'),en:v('aboutEn')},links,songs:songs.map(s=>({...s,title:s.title.trim(),year:s.year.trim()}))});
   if(!await store(list))return;
-  d.close();d.remove();showToast(tr('Saved in your own version.'));if(old)renderArtists();else goTo('artists.html?a='+encodeURIComponent(id))
+  d.close();d.remove();showToast(tr('Saved in your own version.'));if(PAGE==='studio')renderAdmin('artists');else if(old)renderArtists();else goTo('artists.html?a='+encodeURIComponent(id))
  };
  d.showModal();if(!old)f.elements.name.focus()
 }
+/* Studio > Artists: the same artists as on the Artists page, in a list. */
+window.renderArtistPanel=host=>{
+ const all=artists(),row=(a,i)=>`<li class="admin-card beat-row artist-row"><div class="artist-photo">${artistPhoto(a)}</div><div><b>${escapeHtml(a.name)}</b><p>${[inLang(a.line),`${songsOf(a).length} ${songsOf(a).length===1?'song':'songs'}`].filter(Boolean).map(escapeHtml).join(' · ')}</p></div><div class="beat-actions" data-id="${escapeHtml(a.id)}"><button type="button" class="plain-button" data-do="up" aria-label="Move ${escapeHtml(a.name)} up" ${i?'':'disabled'}>↑</button><button type="button" class="plain-button" data-do="down" aria-label="Move ${escapeHtml(a.name)} down" ${i<all.length-1?'':'disabled'}>↓</button><button type="button" class="plain-button" data-do="edit">Edit</button>${mediaFile(a.photo)?'<button type="button" class="plain-button" data-do="cover">Make cover art</button>':''}<button type="button" class="plain-button" data-do="remove">Remove</button></div></li>`;
+ host.innerHTML=`<div class="admin-section-head"><div><h3>Artists</h3><p>Pictures, texts, links and songs. Changes are saved in your own version until you publish. The order here is the order on the page.</p></div><button class="admin-action" id="new-artist">Add an artist</button></div>${all.length?`<ul class="beat-list">${all.map(row).join('')}</ul>`:'<div class="admin-card empty-state">No artists yet. Add the first one, and the Artists page shows up in the menu when you publish.</div>'}`;
+ $('#new-artist').onclick=()=>artistForm(null);
+ const list=host.querySelector('.beat-list');if(list)list.onclick=async e=>{
+  const b=e.target.closest('[data-do]');if(!b)return;const a=all.find(x=>x.id===b.parentElement.dataset.id),i=all.indexOf(a),what=b.dataset.do;
+  if(what==='edit'){artistForm(a.id);return}
+  if(what==='cover'){coverMemory.from={name:a.name,photo:a.photo};switchPanel('covers');return}
+  if(what==='remove'&&!confirm(`Remove ${a.name} from the page?`))return;
+  const next=[...all];if(what==='remove')next.splice(i,1);else{const j=what==='up'?i-1:i+1;[next[i],next[j]]=[next[j],next[i]]}
+  list.querySelectorAll('button').forEach(x=>x.disabled=true);
+  try{await saveSite('artist-list',{...siteData['artist-list'],list:next});showToast('Saved in your own version. Publish when you are ready.')}catch(err){console.error(err);showToast('Could not save. Check your connection and try again.')}
+  if(activePanel==='artists')renderArtistPanel(host)
+ }
+};
 })();

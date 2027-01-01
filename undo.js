@@ -79,7 +79,7 @@ async function flip(id){
   keep(list().map(x=>x.id===id?{...x,undone:!redo}:x));const note=redo?'Done again.':'Undone.';offer(id,!redo);
   if(document.body.dataset.page==='studio'){
    await Promise.all([loadAllBeats(),loadAllPosts()]);if(siteData.settings)settings={...settings,...siteData.settings};
-   if(!$('#beat-form,#post-form')&&!(typeof wordEdits==='object'&&wordEdits.size)&&['beats','news','website','appearance','overview'].includes(activePanel))renderAdmin(activePanel);
+   if(!$('#beat-form,#post-form')&&!(typeof wordEdits==='object'&&wordEdits.size)&&['beats','news','website','artists','appearance','overview'].includes(activePanel))renderAdmin(activePanel);
    document.dispatchEvent(new Event('storechange'));box?.close();showToast(tr(note))
   }else{sessionStorage.setItem('ryanbeats-note',note);location.reload()}
  }catch(err){console.error(err);raw.showToast(tr('Could not undo. Check your connection and try again.'))}

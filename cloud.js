@@ -41,7 +41,7 @@ async function loadMine(){
 /* Undo comes along only for the people who run the site. See undo.js. */
 var asOne=(label,vars,fn)=>fn();
 let undoAsked=false;
-function loadUndo(){if(undoAsked)return;undoAsked=true;const s=document.createElement('script');s.src='undo.js?v=1';document.head.append(s)}
+function loadUndo(){if(undoAsked)return;undoAsked=true;const s=document.createElement('script');s.src='undo.js?v=2';document.head.append(s)}
 async function loadSite(){
  const own=loadMine().catch(e=>console.warn('Own version not loaded',e));
  try{publicSite=Object.fromEntries((await cloudFetch('site_content?select=page,data')).map(r=>[r.page,r.data]))}catch(e){console.warn('Site content not loaded',e);mineReady=false;await own;mineReady=false;siteData=load('site',{});return}
