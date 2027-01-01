@@ -214,7 +214,7 @@ function pressBuy(button,e){
  const title=beats.find(b=>b.id===id)?.title||cart[i].beat?.title||'';cart.splice(i,1);save('cart',cart);renderCart();$('#cart-status').textContent=tr('{title} removed from cart',{title})
 }
 /* Plugins. Prices in SEK are set here and nowhere else. "soon" shows the price but cannot be ordered yet. */
-const PLUGINS={synth:{title:'Puzzle Entertainment',kind:'Synth',price:599},vox:{title:'Puzzle Vox',kind:'Plugin',price:249,soon:true},bands:{title:'Puzzle Bands',kind:'Plugin',price:349,soon:true},amp:{title:'Puzzle Amp',kind:'Plugin',price:499,soon:true},all:{title:'Synth, Vox and Bands',kind:'Synth, Vox and Bands',price:899,soon:true}};
+const PLUGINS={synth:{title:'Puzzle Entertainment',kind:'Synth',price:599},vox:{title:'Puzzle Vox',kind:'Plugin',price:249,soon:true},bands:{title:'Puzzle Bands',kind:'Plugin',price:349,soon:true},amp:{title:'Puzzle Amp',kind:'Plugin',price:499},all:{title:'Synth, Vox and Bands',kind:'Synth, Vox and Bands',price:899,soon:true}};
 /* A cart from an earlier visit always gets the price and name of today. */
 function freshPlugins(){if(cart.some(c=>PLUGINS[c.beat?.plugin]?.soon)){cart=cart.filter(c=>!PLUGINS[c.beat?.plugin]?.soon);save('cart',cart)}for(const c of cart){const p=PLUGINS[c.beat?.plugin];if(p)Object.assign(c,{price:p.price,license:p.kind,beat:{id:c.beatId,plugin:c.beat.plugin,title:tr(p.title)}})}return cart}
 /* The bundle replaces the single ones, and a single one replaces the bundle. A second press takes it out again. */
