@@ -19,7 +19,7 @@ PAGES = {
     'beat':    ('beat.html',    None,      'Beat | Puzzle Entertainment',
                 'Listen to this beat and choose a license for your release.'),
     'plugins': ('plugins.html', 'plugins', 'Plugins | Puzzle Entertainment',
-                'A synth with 529 sounds, a vocal compressor and a compressor in four bands. Made by Puzzle Entertainment.'),
+                'A synth with 529 sounds, a guitar amp, a vocal compressor and a compressor in four bands. Made by Puzzle Entertainment.'),
     'artists': ('artists.html', 'artists', 'Artists | Puzzle Entertainment',
                 'Artists who make their music at Puzzle Entertainment in Kungälv. Listen to their songs.'),
     'news':    ('news.html',    'news',    'News | Puzzle Entertainment',
